@@ -93,6 +93,18 @@
     .bh-tabs-grid { grid-template-columns: repeat(2, 1fr); }
     .bh-action-scroll > button, .bh-action-scroll > a { flex: 1 1 calc(50% - 6px); }
   }
+  #bh-notif-history-panel, #bh-buah-list-panel {
+    transform: scale(0.86);
+    opacity: 0;
+    transform-origin: top center;
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.20s ease;
+    pointer-events: none;
+  }
+  #bh-notif-history-panel.bh-notif-open, #bh-buah-list-panel.bh-buah-open {
+    transform: scale(1);
+    opacity: 1;
+    pointer-events: auto;
+  }
 </style>
 <audio id="bh-keepalive-audio" loop playsinline style="display:none;"></audio>
 <div id="bh-alien-app" style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 820px; margin: 0 auto; background: #0b1120; color: #f8fafc; border-radius: 16px; padding: 14px; border: 1px solid #334155; box-shadow: 0 10px 25px rgba(0,0,0,0.45);">
@@ -123,7 +135,7 @@
 
   <div class="bh-card-modern" style="padding:7px 9px; border-radius:12px; margin-bottom:8px;">
     <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
-      <button id="btn-unlock-audio" onclick="unlockAudioAndWakeLock(true)" style="flex:1; padding:7px 10px; border-radius:8px; border:none; background:#10b981; color:#0f172a; font-weight:900; font-size:11px; cursor:pointer;">🔊 Audio: OFF</button>
+      <button id="btn-unlock-audio" onclick="toggleAudioOnOff()" style="flex:1; padding:7px 10px; border-radius:8px; border:none; background:#334155; color:#cbd5e1; font-weight:900; font-size:11px; cursor:pointer;">🔇 Audio: OFF</button>
       <button id="btn-toggle-audio-adv" onclick="toggleAudioAdvanced()" style="padding:7px 10px; border-radius:8px; border:1px solid #6366f1; background:#1e1b4b; color:#e0e7ff; font-size:11px; font-weight:800; cursor:pointer;">⚙️ Nada</button>
     </div>
 
@@ -219,11 +231,37 @@
     <button onclick="triggerManualSyncNow(true)" style="padding:7px 10px; border-radius:9px; border:1px solid #10b981; background:#064e3b; color:#34d399; font-weight:800; font-size:11px; cursor:pointer;">🔄 Tarik Live Sekarang</button>
     <button onclick="triggerManualSyncNow(true, true)" style="padding:7px 10px; border-radius:9px; border:1px solid #38bdf8; background:#0f172a; color:#38bdf8; font-weight:700; font-size:11px; cursor:pointer;">🔍 Tes Sumber</button>
     <a href="https://al.buahharum.cc/wapsecure/numberlocation.html" target="_blank" style="padding:7px 10px; border-radius:9px; border:1px solid #a855f7; background:#0f172a; color:#d8b4fe; font-weight:700; font-size:11px; text-decoration:none; display:inline-flex; align-items:center;">🌐 Buka Web</a>
+    <button id="btn-buah-list" onclick="toggleBuahListBox()" style="padding:7px 10px; border-radius:9px; border:1px solid #fbbf24; background:#78350f; color:#fef08a; font-weight:800; font-size:11px; cursor:pointer;">📜 List Result (1-183)</button>
     <button onclick="togglePasteBox()" style="padding:7px 10px; border-radius:9px; border:1px solid #475569; background:#0f172a; color:#fbbf24; font-weight:700; font-size:11px; cursor:pointer;">📥 Tempel Riwayat / Teks</button>
     <button onclick="toggleSourcesBox()" style="padding:7px 10px; border-radius:9px; border:1px solid #0ea5e9; background:#0c4a6e; color:#e0f2fe; font-weight:800; font-size:11px; cursor:pointer;">⚙️ Kelola Sumber URL</button>
   </div>
 
-  <div id="bh-live-toast" style="display:none; background:linear-gradient(90deg, #065f46, #047857); color:#ecfdf5; padding:10px 12px; border-radius:10px; border:1.5px solid #34d399; font-size:12px; font-weight:800; margin-bottom:10px; line-height:1.45;"></div>
+  <div id="bh-toast-anchor" style="position:relative; margin-bottom:10px;">
+    <div id="bh-live-toast" onclick="toggleNotifHistoryPanel()" title="Ketuk untuk buka ruang Riwayat Notifikasi (Buka, Tutup, Hit/Miss)" style="display:none; cursor:pointer; background:linear-gradient(90deg, #065f46, #047857); color:#ecfdf5; padding:10px 12px; border-radius:10px; border:1.5px solid #34d399; font-size:12px; font-weight:800; line-height:1.45;"></div>
+
+    <div id="bh-notif-history-panel" style="display:none; position:absolute; top:0; left:0; right:0; z-index:9999; flex-direction:column; background:rgba(15,23,42,0.98); padding:11px; border-radius:12px; border:1.5px solid #38bdf8; box-shadow:0 16px 40px rgba(0,0,0,0.8); box-sizing:border-box;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:7px; padding-bottom:6px; border-bottom:1px solid #334155;">
+        <span style="font-size:11.5px; color:#7dd3fc; font-weight:900;">🔔 RIWAYAT NOTIFIKASI (BUKA • TUTUP • HIT/MISS)</span>
+        <div style="display:flex; align-items:center; gap:5px; flex-shrink:0;">
+          <button onclick="clearNotifHistoryFromPanel()" style="background:#1e293b; border:1px solid #ef4444; border-radius:7px; padding:2px 7px; color:#f87171; font-weight:800; font-size:10px; cursor:pointer;">🗑️ Hapus</button>
+          <button onclick="toggleNotifHistoryPanel(false)" style="background:#1e293b; border:1px solid #475569; border-radius:7px; padding:2px 8px; color:#e2e8f0; font-weight:800; font-size:12px; cursor:pointer;">✕</button>
+        </div>
+      </div>
+      <div id="bh-notif-history-items" style="flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:5px; font-size:11px;"></div>
+    </div>
+    <div id="bh-buah-list-panel" style="display:none; position:absolute; top:0; left:0; right:0; z-index:9999; flex-direction:column; background:rgba(15,23,42,0.98); padding:11px; border-radius:12px; border:1.5px solid #fbbf24; box-shadow:0 16px 40px rgba(0,0,0,0.8); box-sizing:border-box;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:7px; padding-bottom:6px; border-bottom:1px solid #334155;">
+        <span style="font-size:11.5px; color:#fde047; font-weight:900;">📜 LIST RESULT LIVE SITUS BUAH (1–183)</span>
+        <div style="display:flex; gap:5px; align-items:center; flex-shrink:0;">
+          <button id="btn-copy-buah-list" onclick="copyBuahListText()" style="padding:2px 8px; border-radius:7px; border:none; background:#10b981; color:#0f172a; font-weight:800; font-size:10px; cursor:pointer;">📋 Salin</button>
+          <button onclick="toggleBuahListBox(false)" style="background:#1e293b; border:1px solid #475569; border-radius:7px; padding:2px 8px; color:#e2e8f0; font-weight:800; font-size:12px; cursor:pointer;">✕</button>
+        </div>
+      </div>
+      <input id="bh-buah-search" type="text" oninput="renderBuahResultList()" placeholder="Cari nomor urut, pasaran, atau angka..." style="width:100%; box-sizing:border-box; padding:7px 9px; border-radius:8px; border:1px solid #475569; background:#1e293b; color:#fff; font-size:12px; margin-bottom:7px; flex-shrink:0;" />
+      <div id="bh-buah-list-items" style="flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:4px; font-family:monospace; font-size:11px;"></div>
+    </div>
+  </div>
+
 
   <div id="bh-sources-panel" style="display:none; background:#1e293b; padding:10px; border-radius:12px; border:1px solid #38bdf8; margin-bottom:12px;">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; gap:6px; flex-wrap:wrap;">
@@ -236,6 +274,15 @@
       <button onclick="addCustomSourceUrl()" style="padding:7px 12px; border-radius:8px; border:none; background:#10b981; color:#0f172a; font-weight:900; font-size:12px; cursor:pointer;">+ Tambah Sumber</button>
     </div>
     <div id="bh-relay-status" style="margin-top:6px; font-size:10px; color:#94a3b8;">Relay aktif: 7 jalur otomatis (Direct, Jina, AllOrigins, CodeTabs, CorsProxy, ThingProxy).</div>
+    <div style="margin-top:10px; padding-top:8px; border-top:1px solid #334155;">
+      <div style="font-size:11px; color:#34d399; font-weight:800; margin-bottom:4px;">☁️ Link Cloud 24 Jam (Google Apps Script Web App):</div>
+      <div style="display:flex; gap:5px; flex-wrap:wrap;">
+        <input id="bh-cloud-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" style="flex:1; min-width:190px; padding:6px 8px; border-radius:7px; border:1px solid #475569; background:#0f172a; color:#fff; font-size:11px;" />
+        <button onclick="saveCloudUrlAndSync()" style="padding:6px 10px; border-radius:7px; border:none; background:#10b981; color:#0f172a; font-weight:900; font-size:11px; cursor:pointer;">Simpan & Sync</button>
+        <button onclick="clearCloudUrl()" style="padding:6px 8px; border-radius:7px; border:1px solid #64748b; background:#0f172a; color:#cbd5e1; font-weight:700; font-size:10px; cursor:pointer;">Hapus</button>
+      </div>
+      <div id="bh-cloud-status" style="margin-top:4px; font-size:10px; color:#94a3b8;">Cloud 24J: Belum dipasang (opsional untuk susul result saat HP mati).</div>
+    </div>
   </div>
 
   <div id="bh-paste-panel" style="display:none; background:#1e293b; padding:10px; border-radius:12px; border:1px solid #f59e0b; margin-bottom:12px;">
@@ -248,29 +295,34 @@
   </div>
 
   <div class="bh-tabs-grid">
-    <button id="tab-alien-btn" onclick="switchTab('ALIEN')" style="padding:10px 6px; border-radius:10px; border:none; background:#0284c7; color:#fff; font-weight:900; font-size:11px; cursor:pointer;">👽 Poltar 8D & ALIEN</button>
+    <button id="tab-alien-btn" onclick="switchTab('ALIEN')" style="padding:10px 6px; border-radius:10px; border:none; background:#0284c7; color:#fff; font-weight:900; font-size:11px; cursor:pointer;">👽 Mesin Prediksi ALIEN</button>
     <button id="tab-jadwal-btn" onclick="switchTab('JADWAL')" style="padding:10px 6px; border-radius:10px; border:1px solid #334155; background:#1e293b; color:#cbd5e1; font-weight:800; font-size:11px; cursor:pointer;">⏰ Jadwal 24J (183)</button>
     <button id="tab-rekap-btn" onclick="switchTab('REKAP')" style="padding:10px 6px; border-radius:10px; border:1px solid #334155; background:#1e293b; color:#cbd5e1; font-weight:800; font-size:11px; cursor:pointer;">📋 Rekap <span id="badge-rekap" style="background:#fbbf24; color:#0f172a; padding:1px 5px; border-radius:99px; font-size:10px;">0</span></button>
-    <button id="tab-log-btn" onclick="switchTab('LOG')" style="padding:10px 6px; border-radius:10px; border:1px solid #334155; background:#1e293b; color:#cbd5e1; font-weight:800; font-size:11px; cursor:pointer;">🧠 Hit/Miss & Alarm <span id="badge-alarm" style="background:#38bdf8; color:#0f172a; padding:1px 5px; border-radius:99px; font-size:10px;">0</span></button>
+    <button id="tab-log-btn" onclick="switchTab('LOG')" style="padding:10px 6px; border-radius:10px; border:1px solid #334155; background:#1e293b; color:#cbd5e1; font-weight:800; font-size:11px; cursor:pointer;">🧠 History Result <span id="badge-alarm" style="background:#38bdf8; color:#0f172a; padding:1px 5px; border-radius:99px; font-size:10px;">0</span></button>
   </div>
 
+
   <div id="view-alien">
-    <div style="background:#1e293b; padding:11px; border-radius:12px; border:1px solid #334155; margin-bottom:10px;">
-      <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-bottom:8px;">
-        <input id="alien-market-input" list="datalist-183" onchange="selectAlienMarket(this.value)" placeholder="Ketik / pilih 1 dari 183 pasaran..." style="flex:1; min-width:190px; padding:9px 11px; border-radius:9px; border:1.5px solid #38bdf8; background:#0f172a; color:#fff; font-weight:800; font-size:13px;" />
-        <button onclick="selectAlienMarket(document.getElementById('alien-market-input').value)" style="padding:9px 14px; border-radius:9px; border:none; background:#0284c7; color:#fff; font-weight:900; font-size:12px; cursor:pointer;">⚡ Hitung Poltar 8D</button>
-        <button id="btn-copy-all-pred" onclick="copyFullPredictionText()" style="padding:9px 12px; border-radius:9px; border:1px solid #10b981; background:#064e3b; color:#6ee7b7; font-weight:900; font-size:11px; cursor:pointer;">📋 Salin Poltar</button>
+    <div class="bh-card-modern" style="padding:10px; border-radius:12px; margin-bottom:10px;">
+      <div style="display:flex; gap:6px; align-items:center; margin-bottom:8px;">
+        <input id="alien-market-input" list="datalist-183" onchange="selectAlienMarket(this.value)" placeholder="Ketik / pilih 1 dari 183 pasaran..." style="flex:1; min-width:140px; padding:8px 10px; border-radius:9px; border:1.5px solid #38bdf8; background:#0f172a; color:#fff; font-weight:800; font-size:13px;" />
+        <button id="btn-copy-all-pred" onclick="copyFullPredictionText()" style="padding:8px 12px; border-radius:9px; border:1px solid #10b981; background:#064e3b; color:#6ee7b7; font-weight:900; font-size:11px; cursor:pointer; flex-shrink:0;">📋 Salin Poltar</button>
       </div>
-      <div style="display:flex; gap:5px; flex-wrap:wrap;">
-        <button onclick="selectAlienMarket('ROMA NIGHT')" style="padding:4px 8px; border-radius:6px; border:1px solid #fbbf24; background:#78350f; color:#fde047; font-size:10px; font-weight:800; cursor:pointer;">ROMA NIGHT (4160)</button>
-        <button onclick="selectAlienMarket('HIROSHIMA MORNING')" style="padding:4px 8px; border-radius:6px; border:1px solid #10b981; background:#064e3b; color:#6ee7b7; font-size:10px; font-weight:800; cursor:pointer;">HIROSHIMA MORNING</button>
-        <button onclick="selectAlienMarket('HONGKONG')" style="padding:4px 8px; border-radius:6px; border:1px solid #475569; background:#0f172a; color:#38bdf8; font-size:10px; font-weight:800; cursor:pointer;">HONGKONG</button>
-        <button onclick="selectAlienMarket('SYDNEY')" style="padding:4px 8px; border-radius:6px; border:1px solid #475569; background:#0f172a; color:#38bdf8; font-size:10px; font-weight:800; cursor:pointer;">SYDNEY</button>
-        <button onclick="selectAlienMarket('SINGAPORE')" style="padding:4px 8px; border-radius:6px; border:1px solid #475569; background:#0f172a; color:#38bdf8; font-size:10px; font-weight:800; cursor:pointer;">SINGAPORE</button>
-      </div>
+      <div id="bh-quick-closing-bar" style="display:flex; gap:5px; flex-wrap:wrap; margin-bottom:6px;"></div>
+      <div id="bh-quick-perf-bar" style="font-size:10px; color:#94a3b8; font-weight:700; display:flex; justify-content:space-between; flex-wrap:wrap; gap:4px; padding-top:6px; border-top:1px solid rgba(148,163,184,0.15);"></div>
     </div>
 
     <div id="alien-market-banner" style="background:linear-gradient(135deg, #0f172a 0%, #1e293b 100%); padding:12px; border-radius:12px; border:1.5px solid #0284c7; margin-bottom:10px;"></div>
+    <div id="bh-market-history-panel" style="display:none; background:#0f172a; padding:10px 12px; border-radius:12px; border:1.5px solid #fbbf24; margin-bottom:10px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:8px;">
+        <span id="bh-mh-title" style="font-size:12px; font-weight:900; color:#fde047;">📜 RIWAYAT RESULT LENGKAP</span>
+        <div style="display:flex; gap:5px; align-items:center;">
+          <button id="btn-copy-mh" onclick="copyActiveMarketHistory()" style="padding:4px 9px; border-radius:7px; border:none; background:#10b981; color:#0f172a; font-weight:800; font-size:10px; cursor:pointer;">📋 Salin</button>
+          <button onclick="toggleMarketHistoryModal(false)" style="background:none; border:none; color:#94a3b8; font-weight:900; font-size:14px; cursor:pointer;">✕</button>
+        </div>
+      </div>
+      <div id="bh-mh-list" style="max-height:280px; overflow-y:auto; display:flex; flex-direction:column; gap:4px; font-family:monospace; font-size:11px;"></div>
+    </div>
 
     <!-- KARTU UTAMA: POLTAR 8 DIGIT AS - KOP - KEPALA - EKOR -->
     <div id="card-poltar-8d" style="background:linear-gradient(135deg, #0f172a 0%, #172554 100%); padding:13px; border-radius:12px; border:2px solid #fbbf24; margin-bottom:10px; box-shadow:0 4px 16px rgba(251,191,36,0.18);"></div>
@@ -356,17 +408,12 @@
       </div>
     </div>
     <div id="eval-log-list" style="display:flex; flex-direction:column; gap:8px; max-height:380px; overflow-y:auto; margin-bottom:12px;"></div>
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-      <span style="font-size:12px; font-weight:800; color:#94a3b8;">🔔 RIWAYAT ALARM TUTUP, BUKA & RESULT:</span>
-      <button onclick="clearAlarmLogs()" style="padding:4px 9px; border-radius:7px; border:1px solid #ef4444; background:#1e293b; color:#f87171; font-size:10px; font-weight:700; cursor:pointer;">🗑️ Bersihkan Alarm</button>
-    </div>
-    <div id="alarm-log-list" style="display:flex; flex-direction:column; gap:6px; max-height:240px; overflow-y:auto;"></div>
   </div>
 </div>
 
 <script>
 (function() {
-  const INITIAL_DB = {"markets": {"ROMA NIGHT": {"jadwal": "TIAP HARI", "jam_result": "00:15", "jam_tutup": "00:05:00 WIB", "last_result": "3711", "riwayat": ["3711", "4160", "8286"], "paito_hist": [{"tgl": "2026-12-06", "periode": "RMA-00:15", "res": "4160", "ts": 1796144500000, "order_idx": 0}, {"tgl": "2026-12-05", "periode": "RMA-PREV", "res": "8286", "ts": 1796144499000, "order_idx": 1}], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "GEORGIA MIDDAY": {"jadwal": "TIAP HARI", "jam_result": "00:29", "jam_tutup": "00:19:00 WIB", "last_result": "0986", "riwayat": ["0986"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "OHIO MIDDAY": {"jadwal": "TIAP HARI", "jam_result": "00:29", "jam_tutup": "00:19:00 WIB", "last_result": "6528", "riwayat": ["6528"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "MILAN NIGHT": {"jadwal": "TIAP HARI", "jam_result": "00:30", "jam_tutup": "00:20:00 WIB", "last_result": "4473", "riwayat": ["4473"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "TURIN NIGHT": {"jadwal": "TIAP HARI", "jam_result": "00:45", "jam_tutup": "00:35:00 WIB", "last_result": "3484", "riwayat": ["3484"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "NEW JERSEY MIDDAY": {"jadwal": "TIAP HARI", "jam_result": "00:59", "jam_tutup": "00:49:00 WIB", "last_result": "6924", "riwayat": ["6924"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "CESENA NIGHT": {"jadwal": "TIAP HARI", "jam_result": "01:00", "jam_tutup": "00:50:00 WIB", "last_result": "5021", "riwayat": ["5021"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "GERMANY PLUS5": {"jadwal": "TIAP HARI", "jam_result": "01:10", "jam_tutup": "01:01:00 WIB", "last_result": "0315", "riwayat": ["0315"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "VERONA NIGHT": {"jadwal": "TIAP HARI", "jam_result": "01:15", "jam_tutup": "01:05:00 WIB", "last_result": "8162", "riwayat": ["8162"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "TENNESSE MIDDAY": {"jadwal": "SENIN OFF", "jam_result": "01:18", "jam_tutup": "01:08:00 WIB", "last_result": "8100", "riwayat": ["8100"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "INDIANA MIDDAY": {"jadwal": "TIAP HARI", "jam_result": "01:20", "jam_tutup": "01:10:00 WIB", "last_result": "4659", "riwayat": ["4659"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "RHODE ISLAND MIDDAY": {"jadwal": "TIAP HARI", "jam_result": "01:30", "jam_tutup": "01:20:00 WIB", "last_result": "5416", "riwayat": ["5416"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "FLORIDA MIDDAY": {"jadwal": "TIAP HARI", "jam_result": "01:30", "jam_tutup": "01:20:00 WIB", "last_result": "6397", "riwayat": ["6397"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "AUXERRE NIGHT": {"jadwal": "TIAP HARI", "jam_result": "01:30", "jam_tutup": "01:20:00 WIB", "last_result": "8940", "riwayat": ["8940"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "ILLINOIS MIDDAY": {"jadwal": "TIAP HARI", "jam_result": "01:40", "jam_tutup": "01:30:00 WIB", "last_result": "8571", "riwayat": ["8571"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "MISSOURI MIDDAY": {"jadwal": "TIAP HARI", "jam_result": "01:45", "jam_tutup": "01:35:00 WIB", "last_result": "8434", "riwayat": ["8434"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "BORDEAUX NIGHT": {"jadwal": "TIAP HARI", "jam_result": "01:45", "jam_tutup": "01:35:00 WIB", "last_result": "4975", "riwayat": ["4975"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "QUILMES NIGHT": {"jadwal": "TIAP HARI", "jam_result": "01:53", "jam_tutup": "01:43:00 WIB", "last_result": "6507", "riwayat": ["6507"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "WASHINGTON DC MIDDAY": {"jadwal": "TIAP HARI", "jam_result": "01:55", "jam_tutup": "01:45:00 WIB", "last_result": "9555", "riwayat": ["9555"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "MASSACHUSETTS MIDDAY": {"jadwal": "TIAP HARI", "jam_result": "01:55", "jam_tutup": "01:40:00 WIB", "last_result": "4544", "riwayat": ["4544"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "CONNECTICUT DAY": {"jadwal": "TIAP HARI", "jam_result": "01:57", "jam_tutup": "01:47:00 WIB", "last_result": "4069", "riwayat": ["4069"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "MADRID NIGHT": {"jadwal": "TIAP HARI", "jam_result": "02:00", "jam_tutup": "01:50:00 WIB", "last_result": "3621", "riwayat": ["3621"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "VIRGINIA DAY": {"jadwal": "TIAP HARI", "jam_result": "02:00", "jam_tutup": "01:50:00 WIB", "last_result": "8139", "riwayat": ["8139"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "AVELLANEDA NIGHT": {"jadwal": "TIAP HARI", "jam_result": "02:08", "jam_tutup": "01:58:00 WIB", "last_result": "0923", "riwayat": ["0923"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "MARSEILLE NIGHT": {"jadwal": "TIAP HARI", "jam_result": "02:15", "jam_tutup": "02:05:00 WIB", "last_result": "4903", "riwayat": ["4903"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "LYON NIGHT": {"jadwal": "TIAP HARI", "jam_result": "02:23", "jam_tutup": "02:13:00 WIB", "last_result": "2831", "riwayat": ["2831"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "NEW YORK MIDDAY": {"jadwal": "TIAP HARI", "jam_result": "02:25", "jam_tutup": "02:15:00 WIB", "last_result": "0607", "riwayat": ["0607"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "BARCELONA NIGHT": {"jadwal": "TIAP HARI", "jam_result": "02:30", "jam_tutup": "02:20:00 WIB", "last_result": "3638", "riwayat": ["3638"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "NANTES NIGHT": {"jadwal": "TIAP HARI", "jam_result": "02:38", "jam_tutup": "02:28:00 WIB", "last_result": "2390", "riwayat": ["2390"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "SALVADOR MORNING": {"jadwal": "TIAP HARI", "jam_result": "02:45", "jam_tutup": "02:35:00 WIB", "last_result": "7002", "riwayat": ["7002"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "MENDOZA NIGHT": {"jadwal": "TIAP HARI", "jam_result": "02:53", "jam_tutup": "02:43:00 WIB", "last_result": "7929", "riwayat": ["7929"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "BILBAO NIGHT": {"jadwal": "TIAP HARI", "jam_result": "03:00", "jam_tutup": "02:50:00 WIB", "last_result": "0277", "riwayat": ["0277"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "NORTH CAROLINA DAY": {"jadwal": "TIAP HARI", "jam_result": "03:00", "jam_tutup": "02:50:00 WIB", "last_result": "7475", "riwayat": ["7475"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "CONCORDIA NIGHT": {"jadwal": "TIAP HARI", "jam_result": "03:08", "jam_tutup": "02:58:00 WIB", "last_result": "3038", "riwayat": ["3038"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "BRADFORD NIGHT": {"jadwal": "TIAP HARI", "jam_result": "03:15", "jam_tutup": "03:05:00 WIB", "last_result": "0601", "riwayat": ["0601"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "FORTALEZA NIGHT": {"jadwal": "TIAP HARI", "jam_result": "03:23", "jam_tutup": "03:13:00 WIB", "last_result": "8047", "riwayat": ["8047"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "SEVILLA NIGHT": {"jadwal": "TIAP HARI", "jam_result": "03:30", "jam_tutup": "03:20:00 WIB", "last_result": "0553", "riwayat": ["0553"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "RESISTENCIA NIGHT": {"jadwal": "TIAP HARI", "jam_result": "03:38", "jam_tutup": "03:28:00 WIB", "last_result": "6743", "riwayat": ["6743"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "SAN JUAN MORNING": {"jadwal": "TIAP HARI", "jam_result": "03:45", "jam_tutup": "03:35:00 WIB", "last_result": "8832", "riwayat": ["8832"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "PALMAS NIGHT": {"jadwal": "TIAP HARI", "jam_result": "03:53", "jam_tutup": "03:43:00 WIB", "last_result": "2926", "riwayat": ["2926"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "OREGON 03:00 WIB": {"jadwal": "TIAP HARI", "jam_result": "04:00", "jam_tutup": "03:50:00 WIB", "last_result": "9967", "riwayat": ["9967"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "TERESINA NIGHT": {"jadwal": "TIAP HARI", "jam_result": "04:08", "jam_tutup": "03:58:00 WIB", "last_result": "4914", "riwayat": ["4914"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "BIRMINGHAM NIGHT": {"jadwal": "TIAP HARI", "jam_result": "04:15", "jam_tutup": "04:05:00 WIB", "last_result": "5842", "riwayat": ["5842"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "MESQUITA NIGHT": {"jadwal": "TIAP HARI", "jam_result": "04:23", "jam_tutup": "04:13:00 WIB", "last_result": "8730", "riwayat": ["8730"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "VALENCIA NIGHT": {"jadwal": "TIAP HARI", "jam_result": "04:30", "jam_tutup": "04:20:00 WIB", "last_result": "3812", "riwayat": ["3812"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "LIMEIRA NIGHT": {"jadwal": "TIAP HARI", "jam_result": "04:38", "jam_tutup": "04:28:00 WIB", "last_result": "0877", "riwayat": ["0877"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "LEICESTER NIGHT": {"jadwal": "TIAP HARI", "jam_result": "04:45", "jam_tutup": "04:35:00 WIB", "last_result": "6710", "riwayat": ["6710"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "VEGAS DAY": {"jadwal": "TIAP HARI", "jam_result": "05:00", "jam_tutup": "04:50:00 WIB", "last_result": "1066", "riwayat": ["1066"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "KYOTO MORNING": {"jadwal": "TIAP HARI", "jam_result": "05:00", "jam_tutup": "04:50:00 WIB", "last_result": "4180", "riwayat": ["4180"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "BRISTOL NIGHT": {"jadwal": "TIAP HARI", "jam_result": "05:15", "jam_tutup": "05:05:00 WIB", "last_result": "2284", "riwayat": ["2284"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "LIVERPOOL NIGHT": {"jadwal": "TIAP HARI", "jam_result": "05:30", "jam_tutup": "05:20:00 WIB", "last_result": "5807", "riwayat": ["5807"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "FUKUOKA MORNING": {"jadwal": "TIAP HARI", "jam_result": "05:45", "jam_tutup": "05:35:00 WIB", "last_result": "6841", "riwayat": ["6841"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "CAMBRIDGE NIGHT": {"jadwal": "TIAP HARI", "jam_result": "06:00", "jam_tutup": "05:50:00 WIB", "last_result": "0372", "riwayat": ["0372"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "OKAYAMA MORNING": {"jadwal": "TIAP HARI", "jam_result": "06:15", "jam_tutup": "06:05:00 WIB", "last_result": "1051", "riwayat": ["1051"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "CHESTER NIGHT": {"jadwal": "TIAP HARI", "jam_result": "06:30", "jam_tutup": "06:20:00 WIB", "last_result": "5363", "riwayat": ["5363"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "NAGOYA MORNING": {"jadwal": "TIAP HARI", "jam_result": "06:38", "jam_tutup": "06:28:00 WIB", "last_result": "2038", "riwayat": ["2038"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "RATCHABURI MORNING": {"jadwal": "TIAP HARI", "jam_result": "06:45", "jam_tutup": "06:35:00 WIB", "last_result": "3736", "riwayat": ["3736"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "MIRAMAR": {"jadwal": "TIAP HARI", "jam_result": "07:00", "jam_tutup": "06:50:00 WIB", "last_result": "2261", "riwayat": ["2261"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "OREGON 06:00 WIB": {"jadwal": "TIAP HARI", "jam_result": "07:00", "jam_tutup": "06:50:00 WIB", "last_result": "3595", "riwayat": ["3595"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "OSAKA MORNING": {"jadwal": "TIAP HARI", "jam_result": "07:15", "jam_tutup": "07:05:00 WIB", "last_result": "8829", "riwayat": ["8829"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "TENNESSE EVENING": {"jadwal": "TIAP HARI", "jam_result": "07:18", "jam_tutup": "07:08:00 WIB", "last_result": "4198", "riwayat": ["4198"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "OHIO EVENING": {"jadwal": "TIAP HARI", "jam_result": "07:29", "jam_tutup": "07:19:00 WIB", "last_result": "7802", "riwayat": ["7802"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "BURIRAM MORNING": {"jadwal": "TIAP HARI", "jam_result": "07:30", "jam_tutup": "07:20:00 WIB", "last_result": "6290", "riwayat": ["6290"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "CANBERRA MORNING": {"jadwal": "TIAP HARI", "jam_result": "07:45", "jam_tutup": "07:35:00 WIB", "last_result": "4085", "riwayat": ["4085"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "WASHINGTON DC EVENING": {"jadwal": "TIAP HARI", "jam_result": "07:57", "jam_tutup": "07:47:00 WIB", "last_result": "6164", "riwayat": ["6164"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "BANGKOK MORNING": {"jadwal": "TIAP HARI", "jam_result": "08:15", "jam_tutup": "08:05:00 WIB", "last_result": "4700", "riwayat": ["4700"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "HIROSHIMA MORNING": {"jadwal": "TIAP HARI", "jam_result": "08:30", "jam_tutup": "08:20:00 WIB", "last_result": "1677", "riwayat": ["1677", "1388", "5980", "6483", "9939", "5034", "5726", "6752", "6351", "9254", "4093", "3136", "3999"], "paito_hist": [{"tgl": "2026-11-27", "periode": "HSM-2387", "res": "1388", "ts": 1796144500000, "order_idx": 0}, {"tgl": "2026-11-26", "periode": "HSM-2386", "res": "5980", "ts": 1796144499000, "order_idx": 1}, {"tgl": "2026-11-25", "periode": "HSM-2385", "res": "6483", "ts": 1796144498000, "order_idx": 2}, {"tgl": "2026-11-24", "periode": "HSM-2384", "res": "9939", "ts": 1796144497000, "order_idx": 3}, {"tgl": "2026-11-23", "periode": "HSM-2383", "res": "5034", "ts": 1796144496000, "order_idx": 4}, {"tgl": "2026-11-22", "periode": "HSM-2382", "res": "5726", "ts": 1796144495000, "order_idx": 5}, {"tgl": "2026-11-21", "periode": "HSM-2381", "res": "6752", "ts": 1796144494000, "order_idx": 6}, {"tgl": "2026-11-20", "periode": "HSM-2380", "res": "6351", "ts": 1796144493000, "order_idx": 7}, {"tgl": "2026-11-19", "periode": "HSM-2379", "res": "9254", "ts": 1796144492000, "order_idx": 8}, {"tgl": "2026-11-18", "periode": "HSM-2378", "res": "4093", "ts": 1796144491000, "order_idx": 9}, {"tgl": "2026-11-17", "periode": "HSM-2377", "res": "3136", "ts": 1796144490000, "order_idx": 10}, {"tgl": "2026-11-16", "periode": "HSM-2376", "res": "3999", "ts": 1796144489000, "order_idx": 11}], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "CHONBURI MORNING": {"jadwal": "TIAP HARI", "jam_result": "08:45", "jam_tutup": "08:35:00 WIB", "last_result": "4385", "riwayat": ["4385"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "MASSACHUSETTS EVENING": {"jadwal": "TIAP HARI", "jam_result": "08:50", "jam_tutup": "08:40:00 WIB", "last_result": "7635", "riwayat": ["7635"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "VEGAS EVENING": {"jadwal": "TIAP HARI", "jam_result": "09:00", "jam_tutup": "08:50:00 WIB", "last_result": "7035", "riwayat": ["7035"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "CHIANGMAI MORNING": {"jadwal": "TIAP HARI", "jam_result": "09:00", "jam_tutup": "08:50:00 WIB", "last_result": "0734", "riwayat": ["0734"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "VERONA MORNING": {"jadwal": "TIAP HARI", "jam_result": "09:08", "jam_tutup": "08:58:00 WIB", "last_result": "3258", "riwayat": ["3258"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "COVENTRY NIGHT": {"jadwal": "TIAP HARI", "jam_result": "09:15", "jam_tutup": "09:05:00 WIB", "last_result": "5095", "riwayat": ["5095"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "AUXERRE MORNING": {"jadwal": "TIAP HARI", "jam_result": "09:23", "jam_tutup": "09:13:00 WIB", "last_result": "9992", "riwayat": ["9992"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "JINJIANG": {"jadwal": "TIAP HARI", "jam_result": "09:30", "jam_tutup": "09:20:00 WIB", "last_result": "1338", "riwayat": ["1338"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "CALIFORNIA": {"jadwal": "TIAP HARI", "jam_result": "09:30", "jam_tutup": "09:20:00 WIB", "last_result": "5754", "riwayat": ["5754"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "FLORIDA EVENING": {"jadwal": "TIAP HARI", "jam_result": "09:45", "jam_tutup": "09:35:00 WIB", "last_result": "7676", "riwayat": ["7676"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "ROMA MORNING": {"jadwal": "TIAP HARI", "jam_result": "09:45", "jam_tutup": "09:35:00 WIB", "last_result": "3037", "riwayat": ["3037"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "MISSOURI EVENING": {"jadwal": "TIAP HARI", "jam_result": "09:59", "jam_tutup": "09:49:00 WIB", "last_result": "2583", "riwayat": ["2583"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "VANCOUVER MORNING": {"jadwal": "TIAP HARI", "jam_result": "10:00", "jam_tutup": "09:50:00 WIB", "last_result": "9534", "riwayat": ["9534"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "OREGON 09:00 WIB": {"jadwal": "TIAP HARI", "jam_result": "10:00", "jam_tutup": "09:50:00 WIB", "last_result": "6263", "riwayat": ["6263"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "BORDEAUX MORNING": {"jadwal": "TIAP HARI", "jam_result": "10:08", "jam_tutup": "09:58:00 WIB", "last_result": "7403", "riwayat": ["7403"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "TURIN MORNING": {"jadwal": "TIAP HARI", "jam_result": "10:15", "jam_tutup": "10:05:00 WIB", "last_result": "6020", "riwayat": ["6020"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "ILLINOIS EVENING": {"jadwal": "TIAP HARI", "jam_result": "10:20", "jam_tutup": "10:10:00 WIB", "last_result": "3339", "riwayat": ["3339"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "LYON MORNING": {"jadwal": "TIAP HARI", "jam_result": "10:23", "jam_tutup": "10:13:00 WIB", "last_result": "4837", "riwayat": ["4837"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "CONNECTICUT NIGHT": {"jadwal": "TIAP HARI", "jam_result": "10:29", "jam_tutup": "10:19:00 WIB", "last_result": "1100", "riwayat": ["1100"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "GWANGJU MORNING": {"jadwal": "TIAP HARI", "jam_result": "10:30", "jam_tutup": "10:20:00 WIB", "last_result": "9936", "riwayat": ["9936"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "NEW YORK EVENING": {"jadwal": "TIAP HARI", "jam_result": "10:35", "jam_tutup": "10:25:00 WIB", "last_result": "5356", "riwayat": ["5356"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "MILAN MORNING": {"jadwal": "TIAP HARI", "jam_result": "10:45", "jam_tutup": "10:35:00 WIB", "last_result": "7351", "riwayat": ["7351"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "LOUISIANA": {"jadwal": "TIAP HARI", "jam_result": "10:50", "jam_tutup": "10:30:00 WIB", "last_result": "0030", "riwayat": ["0030"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "INDIANA EVENING": {"jadwal": "TIAP HARI", "jam_result": "10:50", "jam_tutup": "10:40:00 WIB", "last_result": "2781", "riwayat": ["2781"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "NEW JERSEY EVENING": {"jadwal": "TIAP HARI", "jam_result": "10:56", "jam_tutup": "10:46:00 WIB", "last_result": "4891", "riwayat": ["4891"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "DERBY NIGHT": {"jadwal": "TIAP HARI", "jam_result": "11:00", "jam_tutup": "10:50:00 WIB", "last_result": "5221", "riwayat": ["5221"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "VIRGINIA NIGHT": {"jadwal": "TIAP HARI", "jam_result": "11:00", "jam_tutup": "10:50:00 WIB", "last_result": "9951", "riwayat": ["9951"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "NANTES MORNING": {"jadwal": "TIAP HARI", "jam_result": "11:08", "jam_tutup": "10:58:00 WIB", "last_result": "6087", "riwayat": ["6087"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "CESENA MORNING": {"jadwal": "TIAP HARI", "jam_result": "11:15", "jam_tutup": "11:05:00 WIB", "last_result": "7576", "riwayat": ["7576"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "NORTH CAROLINA EVENING": {"jadwal": "TIAP HARI", "jam_result": "11:22", "jam_tutup": "11:12:00 WIB", "last_result": "5645", "riwayat": ["5645"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "GEORGIA NIGHT": {"jadwal": "TIAP HARI", "jam_result": "11:35", "jam_tutup": "11:25:00 WIB", "last_result": "7651", "riwayat": ["7651"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "EXETER NIGHT": {"jadwal": "TIAP HARI", "jam_result": "11:45", "jam_tutup": "11:35:00 WIB", "last_result": "9395", "riwayat": ["9395"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "MANCHESTER NIGHT": {"jadwal": "TIAP HARI", "jam_result": "12:00", "jam_tutup": "11:50:00 WIB", "last_result": "5915", "riwayat": ["5915"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "BULLSEYE": {"jadwal": "TIAP HARI", "jam_result": "12:15", "jam_tutup": "11:55:00 WIB", "last_result": "0679", "riwayat": ["0679"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "MADRID MORNING": {"jadwal": "TIAP HARI", "jam_result": "12:15", "jam_tutup": "12:05:00 WIB", "last_result": "7581", "riwayat": ["7581"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "MENDOZA MORNING": {"jadwal": "TIAP HARI", "jam_result": "12:23", "jam_tutup": "12:13:00 WIB", "last_result": "2675", "riwayat": ["2675"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "VEGAS NIGHT": {"jadwal": "TIAP HARI", "jam_result": "12:30", "jam_tutup": "12:20:00 WIB", "last_result": "7249", "riwayat": ["7249"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "MARSEILLE MORNING": {"jadwal": "TIAP HARI", "jam_result": "12:30", "jam_tutup": "12:20:00 WIB", "last_result": "1174", "riwayat": ["1174"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "SALVADOR NIGHT": {"jadwal": "TIAP HARI", "jam_result": "12:45", "jam_tutup": "12:35:00 WIB", "last_result": "1433", "riwayat": ["1433"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "RESISTENCIA MORNING": {"jadwal": "TIAP HARI", "jam_result": "12:53", "jam_tutup": "12:43:00 WIB", "last_result": "7282", "riwayat": ["7282"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "KAWASAKI DAY": {"jadwal": "TIAP HARI", "jam_result": "13:00", "jam_tutup": "12:50:00 WIB", "last_result": "8407", "riwayat": ["8407"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "OREGON 12:00 WIB": {"jadwal": "TIAP HARI", "jam_result": "13:00", "jam_tutup": "12:50:00 WIB", "last_result": "9405", "riwayat": ["9405"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "AVELLANEDA MORNING": {"jadwal": "TIAP HARI", "jam_result": "13:08", "jam_tutup": "12:58:00 WIB", "last_result": "9775", "riwayat": ["9775"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "OXFORD NIGHT": {"jadwal": "TIAP HARI", "jam_result": "13:15", "jam_tutup": "13:05:00 WIB", "last_result": "7261", "riwayat": ["7261"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "QUILMES MORNING": {"jadwal": "TIAP HARI", "jam_result": "13:23", "jam_tutup": "13:13:00 WIB", "last_result": "2666", "riwayat": ["2666"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "HIROSHIMA DAY": {"jadwal": "TIAP HARI", "jam_result": "13:30", "jam_tutup": "13:20:00 WIB", "last_result": "2027", "riwayat": ["2027"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "SAN JUAN NIGHT": {"jadwal": "TIAP HARI", "jam_result": "13:45", "jam_tutup": "13:35:00 WIB", "last_result": "2035", "riwayat": ["2035"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "SYDNEY": {"jadwal": "Tiap hari", "jam_result": "13:55", "jam_tutup": "13:30:00 WIB", "last_result": "8876", "riwayat": ["8876"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "BRISBANE DAY": {"jadwal": "TIAP HARI", "jam_result": "14:00", "jam_tutup": "13:50:00 WIB", "last_result": "5861", "riwayat": ["5861"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "CONCORDIA MORNING": {"jadwal": "TIAP HARI", "jam_result": "14:08", "jam_tutup": "13:58:00 WIB", "last_result": "2812", "riwayat": ["2812"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "LANCASTER NIGHT": {"jadwal": "TIAP HARI", "jam_result": "14:15", "jam_tutup": "14:05:00 WIB", "last_result": "2375", "riwayat": ["2375"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "FORTALEZA MORNING": {"jadwal": "TIAP HARI", "jam_result": "14:23", "jam_tutup": "14:13:00 WIB", "last_result": "9433", "riwayat": ["9433"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "HOLLYWOOD": {"jadwal": "TIAP HARI", "jam_result": "14:30", "jam_tutup": "14:20:00 WIB", "last_result": "7958", "riwayat": ["7958"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "BARCELONA MORNING": {"jadwal": "TIAP HARI", "jam_result": "14:38", "jam_tutup": "14:28:00 WIB", "last_result": "0790", "riwayat": ["0790"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "ADELAIDE DAY": {"jadwal": "TIAP HARI", "jam_result": "14:45", "jam_tutup": "14:35:00 WIB", "last_result": "1417", "riwayat": ["1417"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "MESQUITA MORNING": {"jadwal": "TIAP HARI", "jam_result": "15:08", "jam_tutup": "14:58:00 WIB", "last_result": "8922", "riwayat": ["8922"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "NEWCASTLE NIGHT": {"jadwal": "TIAP HARI", "jam_result": "15:15", "jam_tutup": "15:05:00 WIB", "last_result": "1323", "riwayat": ["1323"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "NORWICH NIGHT": {"jadwal": "TIAP HARI", "jam_result": "15:23", "jam_tutup": "15:13:00 WIB", "last_result": "0927", "riwayat": ["0927"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "BUSAN DAY": {"jadwal": "TIAP HARI", "jam_result": "15:30", "jam_tutup": "15:20:00 WIB", "last_result": "1815", "riwayat": ["1815"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "BILBAO MORNING": {"jadwal": "TIAP HARI", "jam_result": "15:38", "jam_tutup": "15:28:00 WIB", "last_result": "3942", "riwayat": ["3942"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "NOTTINGHAM NIGHT": {"jadwal": "TIAP HARI", "jam_result": "15:45", "jam_tutup": "15:35:00 WIB", "last_result": "8776", "riwayat": ["8776"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "SEVILLA MORNING": {"jadwal": "TIAP HARI", "jam_result": "15:53", "jam_tutup": "15:43:00 WIB", "last_result": "8531", "riwayat": ["8531"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "VEGAS MIDNIGHT": {"jadwal": "TIAP HARI", "jam_result": "16:00", "jam_tutup": "15:50:00 WIB", "last_result": "8180", "riwayat": ["8180"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "GWANGJU DAY": {"jadwal": "TIAP HARI", "jam_result": "16:00", "jam_tutup": "15:50:00 WIB", "last_result": "1851", "riwayat": ["1851"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "PALMAS MORNING": {"jadwal": "TIAP HARI", "jam_result": "16:08", "jam_tutup": "15:58:00 WIB", "last_result": "9967", "riwayat": ["9967"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "LONDON NIGHT": {"jadwal": "TIAP HARI", "jam_result": "16:15", "jam_tutup": "16:05:00 WIB", "last_result": "1303", "riwayat": ["1303"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "TERESINA MORNING": {"jadwal": "TIAP HARI", "jam_result": "16:23", "jam_tutup": "16:13:00 WIB", "last_result": "1309", "riwayat": ["1309"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "COLOMBUS": {"jadwal": "TIAP HARI", "jam_result": "16:30", "jam_tutup": "16:20:00 WIB", "last_result": "5083", "riwayat": ["5083"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "LIMEIRA MORNING": {"jadwal": "TIAP HARI", "jam_result": "16:38", "jam_tutup": "16:28:00 WIB", "last_result": "2504", "riwayat": ["2504"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "CHENGDU DAY": {"jadwal": "TIAP HARI", "jam_result": "16:45", "jam_tutup": "16:35:00 WIB", "last_result": "1530", "riwayat": ["1530"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "VALENCIA MORNING": {"jadwal": "TIAP HARI", "jam_result": "17:00", "jam_tutup": "16:50:00 WIB", "last_result": "1509", "riwayat": ["1509"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "PORTSMOUTH NIGHT": {"jadwal": "TIAP HARI", "jam_result": "17:15", "jam_tutup": "17:05:00 WIB", "last_result": "8743", "riwayat": ["8743"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "BRADFORD MORNING": {"jadwal": "TIAP HARI", "jam_result": "17:30", "jam_tutup": "17:20:00 WIB", "last_result": "5941", "riwayat": ["5941"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "SINGAPORE": {"jadwal": "SELASA & JUMAT OFF", "jam_result": "17:40", "jam_tutup": "17:30:00 WIB", "last_result": "", "riwayat": [], "paito_hist": [], "last_update_tgl": "", "last_update_pkl": ""}, "SINGAPORE 3 PRIZE": {"jadwal": "SENIN, SELASA, KAMIS & JUMAT OFF", "jam_result": "17:40", "jam_tutup": "17:30:00 WIB", "last_result": "", "riwayat": [], "paito_hist": [], "last_update_tgl": "", "last_update_pkl": ""}, "SINGAPORE ANGKA PRIZE 2": {"jadwal": "SENIN, SELASA, KAMIS & JUMAT OFF", "jam_result": "17:40", "jam_tutup": "17:30:00 WIB", "last_result": "", "riwayat": [], "paito_hist": [], "last_update_tgl": "", "last_update_pkl": ""}, "SINGAPORE ANGKA PRIZE 3": {"jadwal": "SENIN, SELASA, KAMIS & JUMAT OFF", "jam_result": "17:40", "jam_tutup": "17:30:00 WIB", "last_result": "", "riwayat": [], "paito_hist": [], "last_update_tgl": "", "last_update_pkl": ""}, "KYOTO NIGHT": {"jadwal": "TIAP HARI", "jam_result": "17:45", "jam_tutup": "17:35:00 WIB", "last_result": "1646", "riwayat": ["1646"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "BIRMINGHAM MORNING": {"jadwal": "TIAP HARI", "jam_result": "18:00", "jam_tutup": "17:50:00 WIB", "last_result": "1508", "riwayat": ["1508"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "FUKUOKA NIGHT": {"jadwal": "TIAP HARI", "jam_result": "18:08", "jam_tutup": "17:58:00 WIB", "last_result": "8619", "riwayat": ["8619"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "LEICESTER MORNING": {"jadwal": "TIAP HARI", "jam_result": "18:15", "jam_tutup": "18:05:00 WIB", "last_result": "5384", "riwayat": ["5384"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "OSAKA NIGHT": {"jadwal": "TIAP HARI", "jam_result": "18:23", "jam_tutup": "18:13:00 WIB", "last_result": "3251", "riwayat": ["3251"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "KAWASAKI NIGHT": {"jadwal": "TIAP HARI", "jam_result": "18:30", "jam_tutup": "18:20:00 WIB", "last_result": "1260", "riwayat": ["1260"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "OKAYAMA NIGHT": {"jadwal": "TIAP HARI", "jam_result": "18:38", "jam_tutup": "18:28:00 WIB", "last_result": "1065", "riwayat": ["1065"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "LIVERPOOL MORNING": {"jadwal": "TIAP HARI", "jam_result": "18:45", "jam_tutup": "18:35:00 WIB", "last_result": "6326", "riwayat": ["6326"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "NAGOYA NIGHT": {"jadwal": "TIAP HARI", "jam_result": "18:53", "jam_tutup": "18:43:00 WIB", "last_result": "2891", "riwayat": ["2891"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "BRISTOL MORNING": {"jadwal": "TIAP HARI", "jam_result": "19:00", "jam_tutup": "18:50:00 WIB", "last_result": "9376", "riwayat": ["9376"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "RATCHABURI NIGHT": {"jadwal": "TIAP HARI", "jam_result": "19:08", "jam_tutup": "18:58:00 WIB", "last_result": "0351", "riwayat": ["0351"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "AMSTERDAM": {"jadwal": "TIAP HARI", "jam_result": "19:15", "jam_tutup": "19:05:00 WIB", "last_result": "8413", "riwayat": ["8413"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "BURIRAM NIGHT": {"jadwal": "TIAP HARI", "jam_result": "19:23", "jam_tutup": "19:13:00 WIB", "last_result": "7962", "riwayat": ["7962"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "BUSAN NIGHT": {"jadwal": "TIAP HARI", "jam_result": "19:30", "jam_tutup": "19:20:00 WIB", "last_result": "7319", "riwayat": ["7319"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "CHONBURI NIGHT": {"jadwal": "TIAP HARI", "jam_result": "19:38", "jam_tutup": "19:28:00 WIB", "last_result": "1055", "riwayat": ["1055"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "MANCHESTER MORNING": {"jadwal": "TIAP HARI", "jam_result": "19:45", "jam_tutup": "19:35:00 WIB", "last_result": "6708", "riwayat": ["6708"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "BANGKOK NIGHT": {"jadwal": "TIAP HARI", "jam_result": "19:53", "jam_tutup": "19:43:00 WIB", "last_result": "5080", "riwayat": ["5080"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "CAMBRIDGE MORNING": {"jadwal": "TIAP HARI", "jam_result": "20:00", "jam_tutup": "19:50:00 WIB", "last_result": "9581", "riwayat": ["9581"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "PCSO": {"jadwal": "MINGGU OFF", "jam_result": "20:10", "jam_tutup": "19:50:00 WIB", "last_result": "8500", "riwayat": ["8500"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "CHESTER MORNING": {"jadwal": "TIAP HARI", "jam_result": "20:15", "jam_tutup": "20:05:00 WIB", "last_result": "3109", "riwayat": ["3109"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "DERBY MORNING": {"jadwal": "TIAP HARI", "jam_result": "20:23", "jam_tutup": "20:13:00 WIB", "last_result": "8746", "riwayat": ["8746"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "NEWCASTLE MORNING": {"jadwal": "TIAP HARI", "jam_result": "20:30", "jam_tutup": "20:20:00 WIB", "last_result": "8773", "riwayat": ["8773"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "CHIANGMAI NIGHT": {"jadwal": "TIAP HARI", "jam_result": "20:38", "jam_tutup": "20:28:00 WIB", "last_result": "7219", "riwayat": ["7219"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "CANBERRA NIGHT": {"jadwal": "TIAP HARI", "jam_result": "20:45", "jam_tutup": "20:35:00 WIB", "last_result": "7631", "riwayat": ["7631"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "BRISBANE NIGHT": {"jadwal": "TIAP HARI", "jam_result": "21:00", "jam_tutup": "20:50:00 WIB", "last_result": "9184", "riwayat": ["9184"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "COVENTRY MORNING": {"jadwal": "TIAP HARI", "jam_result": "21:15", "jam_tutup": "21:05:00 WIB", "last_result": "4850", "riwayat": ["4850"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "VANCOUVER NIGHT": {"jadwal": "TIAP HARI", "jam_result": "21:30", "jam_tutup": "21:20:00 WIB", "last_result": "0853", "riwayat": ["0853"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "ADELAIDE NIGHT": {"jadwal": "TIAP HARI", "jam_result": "21:45", "jam_tutup": "21:35:00 WIB", "last_result": "6699", "riwayat": ["6699"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "EXETER MORNING": {"jadwal": "TIAP HARI", "jam_result": "22:00", "jam_tutup": "21:50:00 WIB", "last_result": "8617", "riwayat": ["8617"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "OXFORD MORNING": {"jadwal": "TIAP HARI", "jam_result": "22:15", "jam_tutup": "22:05:00 WIB", "last_result": "5481", "riwayat": ["5481"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "TENNESSE MORNING": {"jadwal": "MINGGU OFF", "jam_result": "22:20", "jam_tutup": "22:10:00 WIB", "last_result": "", "riwayat": [], "paito_hist": [], "last_update_tgl": "", "last_update_pkl": ""}, "CHENGDU NIGHT": {"jadwal": "TIAP HARI", "jam_result": "22:30", "jam_tutup": "22:20:00 WIB", "last_result": "3707", "riwayat": ["3707"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "LANCASTER MORNING": {"jadwal": "TIAP HARI", "jam_result": "22:45", "jam_tutup": "22:35:00 WIB", "last_result": "1457", "riwayat": ["1457"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "HONGKONG": {"jadwal": "Tiap hari", "jam_result": "23:00", "jam_tutup": "22:30:00 WIB", "last_result": "7330", "riwayat": ["7330"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "NORWICH MORNING": {"jadwal": "TIAP HARI", "jam_result": "23:15", "jam_tutup": "23:05:00 WIB", "last_result": "9690", "riwayat": ["9690"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "NOTTINGHAM MORNING": {"jadwal": "TIAP HARI", "jam_result": "23:30", "jam_tutup": "23:20:00 WIB", "last_result": "9157", "riwayat": ["9157"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "PORTSMOUTH MORNING": {"jadwal": "TIAP HARI", "jam_result": "23:45", "jam_tutup": "23:35:00 WIB", "last_result": "2472", "riwayat": ["2472"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "LONDON MORNING": {"jadwal": "TIAP HARI", "jam_result": "23:59", "jam_tutup": "23:50:00 WIB", "last_result": "6461", "riwayat": ["6461"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "VEGAS MORNING": {"jadwal": "TIAP HARI", "jam_result": "23:59", "jam_tutup": "23:49:00 WIB", "last_result": "4655", "riwayat": ["4655"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}}, "rekap_harian": [{"id": "ROMA NIGHT_06-12-2026_00:15:00_4160", "tanggal": "06-12-2026", "hari": "Minggu", "pukul": "00:15:00", "pasaran": "ROMA NIGHT", "result": "4160", "jam_jadwal": "00:15", "sumber": "WAP-Live"}], "saved_preds": {}, "eval_logs": [], "cooldown": {}};
+  const INITIAL_DB = {"markets": {"ROMA NIGHT": {"jadwal": "TIAP HARI", "jam_result": "00:15", "jam_tutup": "00:05:00 WIB", "last_result": "3711", "riwayat": ["3711", "4160", "8286"], "paito_hist": [{"tgl": "2026-12-06", "periode": "RMA-00:15", "res": "4160", "ts": 1796144500000, "order_idx": 0}, {"tgl": "2026-12-05", "periode": "RMA-PREV", "res": "8286", "ts": 1796144499000, "order_idx": 1}], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "GEORGIA MIDDAY": {"jadwal": "TIAP HARI", "jam_result": "00:29", "jam_tutup": "00:19:00 WIB", "last_result": "0986", "riwayat": ["0986"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "OHIO MIDDAY": {"jadwal": "TIAP HARI", "jam_result": "00:29", "jam_tutup": "00:19:00 WIB", "last_result": "6528", "riwayat": ["6528"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "MILAN NIGHT": {"jadwal": "TIAP HARI", "jam_result": "00:30", "jam_tutup": "00:20:00 WIB", "last_result": "4473", "riwayat": ["4473"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "TURIN NIGHT": {"jadwal": "TIAP HARI", "jam_result": "00:45", "jam_tutup": "00:35:00 WIB", "last_result": "3484", "riwayat": ["3484"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "NEW JERSEY MIDDAY": {"jadwal": "TIAP HARI", "jam_result": "00:59", "jam_tutup": "00:49:00 WIB", "last_result": "6924", "riwayat": ["6924"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "CESENA NIGHT": {"jadwal": "TIAP HARI", "jam_result": "01:00", "jam_tutup": "00:50:00 WIB", "last_result": "5021", "riwayat": ["5021"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "GERMANY PLUS5": {"jadwal": "TIAP HARI", "jam_result": "01:10", "jam_tutup": "01:01:00 WIB", "last_result": "0315", "riwayat": ["0315"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "VERONA NIGHT": {"jadwal": "TIAP HARI", "jam_result": "01:15", "jam_tutup": "01:05:00 WIB", "last_result": "8162", "riwayat": ["8162"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "TENNESSE MIDDAY": {"jadwal": "SENIN OFF", "jam_result": "01:18", "jam_tutup": "01:08:00 WIB", "last_result": "8100", "riwayat": ["8100"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "INDIANA MIDDAY": {"jadwal": "TIAP HARI", "jam_result": "01:20", "jam_tutup": "01:10:00 WIB", "last_result": "4659", "riwayat": ["4659"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "RHODE ISLAND MIDDAY": {"jadwal": "TIAP HARI", "jam_result": "01:30", "jam_tutup": "01:20:00 WIB", "last_result": "5416", "riwayat": ["5416"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "FLORIDA MIDDAY": {"jadwal": "TIAP HARI", "jam_result": "01:30", "jam_tutup": "01:20:00 WIB", "last_result": "6397", "riwayat": ["6397"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "AUXERRE NIGHT": {"jadwal": "TIAP HARI", "jam_result": "01:30", "jam_tutup": "01:20:00 WIB", "last_result": "8940", "riwayat": ["8940"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "ILLINOIS MIDDAY": {"jadwal": "TIAP HARI", "jam_result": "01:40", "jam_tutup": "01:30:00 WIB", "last_result": "8571", "riwayat": ["8571"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "MISSOURI MIDDAY": {"jadwal": "TIAP HARI", "jam_result": "01:45", "jam_tutup": "01:35:00 WIB", "last_result": "8434", "riwayat": ["8434"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "BORDEAUX NIGHT": {"jadwal": "TIAP HARI", "jam_result": "01:45", "jam_tutup": "01:35:00 WIB", "last_result": "4975", "riwayat": ["4975"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "QUILMES NIGHT": {"jadwal": "TIAP HARI", "jam_result": "01:53", "jam_tutup": "01:43:00 WIB", "last_result": "6507", "riwayat": ["6507"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "WASHINGTON DC MIDDAY": {"jadwal": "TIAP HARI", "jam_result": "01:55", "jam_tutup": "01:45:00 WIB", "last_result": "9555", "riwayat": ["9555"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "MASSACHUSETTS MIDDAY": {"jadwal": "TIAP HARI", "jam_result": "01:55", "jam_tutup": "01:40:00 WIB", "last_result": "4544", "riwayat": ["4544"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "CONNECTICUT DAY": {"jadwal": "TIAP HARI", "jam_result": "01:57", "jam_tutup": "01:47:00 WIB", "last_result": "4069", "riwayat": ["4069"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "MADRID NIGHT": {"jadwal": "TIAP HARI", "jam_result": "02:00", "jam_tutup": "01:50:00 WIB", "last_result": "3621", "riwayat": ["3621"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "VIRGINIA DAY": {"jadwal": "TIAP HARI", "jam_result": "02:00", "jam_tutup": "01:50:00 WIB", "last_result": "8139", "riwayat": ["8139"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "AVELLANEDA NIGHT": {"jadwal": "TIAP HARI", "jam_result": "02:08", "jam_tutup": "01:58:00 WIB", "last_result": "0923", "riwayat": ["0923"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "MARSEILLE NIGHT": {"jadwal": "TIAP HARI", "jam_result": "02:15", "jam_tutup": "02:05:00 WIB", "last_result": "4903", "riwayat": ["4903"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "LYON NIGHT": {"jadwal": "TIAP HARI", "jam_result": "02:23", "jam_tutup": "02:13:00 WIB", "last_result": "2831", "riwayat": ["2831"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "NEW YORK MIDDAY": {"jadwal": "TIAP HARI", "jam_result": "02:25", "jam_tutup": "02:15:00 WIB", "last_result": "0607", "riwayat": ["0607"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "BARCELONA NIGHT": {"jadwal": "TIAP HARI", "jam_result": "02:30", "jam_tutup": "02:20:00 WIB", "last_result": "3638", "riwayat": ["3638"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "NANTES NIGHT": {"jadwal": "TIAP HARI", "jam_result": "02:38", "jam_tutup": "02:28:00 WIB", "last_result": "2390", "riwayat": ["2390"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "SALVADOR MORNING": {"jadwal": "TIAP HARI", "jam_result": "02:45", "jam_tutup": "02:35:00 WIB", "last_result": "7002", "riwayat": ["7002"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "MENDOZA NIGHT": {"jadwal": "TIAP HARI", "jam_result": "02:53", "jam_tutup": "02:43:00 WIB", "last_result": "7929", "riwayat": ["7929"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "BILBAO NIGHT": {"jadwal": "TIAP HARI", "jam_result": "03:00", "jam_tutup": "02:50:00 WIB", "last_result": "0277", "riwayat": ["0277"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "NORTH CAROLINA DAY": {"jadwal": "TIAP HARI", "jam_result": "03:00", "jam_tutup": "02:50:00 WIB", "last_result": "7475", "riwayat": ["7475"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "CONCORDIA NIGHT": {"jadwal": "TIAP HARI", "jam_result": "03:08", "jam_tutup": "02:58:00 WIB", "last_result": "3038", "riwayat": ["3038"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "BRADFORD NIGHT": {"jadwal": "TIAP HARI", "jam_result": "03:15", "jam_tutup": "03:05:00 WIB", "last_result": "0601", "riwayat": ["0601"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "FORTALEZA NIGHT": {"jadwal": "TIAP HARI", "jam_result": "03:23", "jam_tutup": "03:13:00 WIB", "last_result": "8047", "riwayat": ["8047"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "SEVILLA NIGHT": {"jadwal": "TIAP HARI", "jam_result": "03:30", "jam_tutup": "03:20:00 WIB", "last_result": "0553", "riwayat": ["0553"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "RESISTENCIA NIGHT": {"jadwal": "TIAP HARI", "jam_result": "03:38", "jam_tutup": "03:28:00 WIB", "last_result": "6743", "riwayat": ["6743"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "SAN JUAN MORNING": {"jadwal": "TIAP HARI", "jam_result": "03:45", "jam_tutup": "03:35:00 WIB", "last_result": "8832", "riwayat": ["8832"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "PALMAS NIGHT": {"jadwal": "TIAP HARI", "jam_result": "03:53", "jam_tutup": "03:43:00 WIB", "last_result": "2926", "riwayat": ["2926"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "OREGON 03:00 WIB": {"jadwal": "TIAP HARI", "jam_result": "04:00", "jam_tutup": "03:50:00 WIB", "last_result": "9967", "riwayat": ["9967"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "TERESINA NIGHT": {"jadwal": "TIAP HARI", "jam_result": "04:08", "jam_tutup": "03:58:00 WIB", "last_result": "4914", "riwayat": ["4914"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "BIRMINGHAM NIGHT": {"jadwal": "TIAP HARI", "jam_result": "04:15", "jam_tutup": "04:05:00 WIB", "last_result": "5842", "riwayat": ["5842"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "MESQUITA NIGHT": {"jadwal": "TIAP HARI", "jam_result": "04:23", "jam_tutup": "04:13:00 WIB", "last_result": "8730", "riwayat": ["8730"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "VALENCIA NIGHT": {"jadwal": "TIAP HARI", "jam_result": "04:30", "jam_tutup": "04:20:00 WIB", "last_result": "3812", "riwayat": ["3812"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "LIMEIRA NIGHT": {"jadwal": "TIAP HARI", "jam_result": "04:38", "jam_tutup": "04:28:00 WIB", "last_result": "0877", "riwayat": ["0877"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "LEICESTER NIGHT": {"jadwal": "TIAP HARI", "jam_result": "04:45", "jam_tutup": "04:35:00 WIB", "last_result": "6710", "riwayat": ["6710"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "VEGAS DAY": {"jadwal": "TIAP HARI", "jam_result": "05:00", "jam_tutup": "04:50:00 WIB", "last_result": "1066", "riwayat": ["1066"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "KYOTO MORNING": {"jadwal": "TIAP HARI", "jam_result": "05:00", "jam_tutup": "04:50:00 WIB", "last_result": "4180", "riwayat": ["4180"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "BRISTOL NIGHT": {"jadwal": "TIAP HARI", "jam_result": "05:15", "jam_tutup": "05:05:00 WIB", "last_result": "2284", "riwayat": ["2284"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "LIVERPOOL NIGHT": {"jadwal": "TIAP HARI", "jam_result": "05:30", "jam_tutup": "05:20:00 WIB", "last_result": "5807", "riwayat": ["5807"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "FUKUOKA MORNING": {"jadwal": "TIAP HARI", "jam_result": "05:45", "jam_tutup": "05:35:00 WIB", "last_result": "6841", "riwayat": ["6841"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "CAMBRIDGE NIGHT": {"jadwal": "TIAP HARI", "jam_result": "06:00", "jam_tutup": "05:50:00 WIB", "last_result": "0372", "riwayat": ["0372"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "OKAYAMA MORNING": {"jadwal": "TIAP HARI", "jam_result": "06:15", "jam_tutup": "06:05:00 WIB", "last_result": "1051", "riwayat": ["1051"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "CHESTER NIGHT": {"jadwal": "TIAP HARI", "jam_result": "06:30", "jam_tutup": "06:20:00 WIB", "last_result": "5363", "riwayat": ["5363"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "NAGOYA MORNING": {"jadwal": "TIAP HARI", "jam_result": "06:38", "jam_tutup": "06:28:00 WIB", "last_result": "2038", "riwayat": ["2038"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "RATCHABURI MORNING": {"jadwal": "TIAP HARI", "jam_result": "06:45", "jam_tutup": "06:35:00 WIB", "last_result": "3736", "riwayat": ["3736"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "MIRAMAR": {"jadwal": "TIAP HARI", "jam_result": "07:00", "jam_tutup": "06:50:00 WIB", "last_result": "2261", "riwayat": ["2261"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "OREGON 06:00 WIB": {"jadwal": "TIAP HARI", "jam_result": "07:00", "jam_tutup": "06:50:00 WIB", "last_result": "3595", "riwayat": ["3595"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "OSAKA MORNING": {"jadwal": "TIAP HARI", "jam_result": "07:15", "jam_tutup": "07:05:00 WIB", "last_result": "8829", "riwayat": ["8829"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "TENNESSE EVENING": {"jadwal": "TIAP HARI", "jam_result": "07:18", "jam_tutup": "07:08:00 WIB", "last_result": "4198", "riwayat": ["4198"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "OHIO EVENING": {"jadwal": "TIAP HARI", "jam_result": "07:29", "jam_tutup": "07:19:00 WIB", "last_result": "7802", "riwayat": ["7802"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "BURIRAM MORNING": {"jadwal": "TIAP HARI", "jam_result": "07:30", "jam_tutup": "07:20:00 WIB", "last_result": "6290", "riwayat": ["6290"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "CANBERRA MORNING": {"jadwal": "TIAP HARI", "jam_result": "07:45", "jam_tutup": "07:35:00 WIB", "last_result": "4085", "riwayat": ["4085"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "WASHINGTON DC EVENING": {"jadwal": "TIAP HARI", "jam_result": "07:57", "jam_tutup": "07:47:00 WIB", "last_result": "6164", "riwayat": ["6164"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "BANGKOK MORNING": {"jadwal": "TIAP HARI", "jam_result": "08:15", "jam_tutup": "08:05:00 WIB", "last_result": "4700", "riwayat": ["4700"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "HIROSHIMA MORNING": {"jadwal": "TIAP HARI", "jam_result": "08:30", "jam_tutup": "08:20:00 WIB", "last_result": "1677", "riwayat": ["1677", "1388", "5980", "6483", "9939", "5034", "5726", "6752", "6351", "9254", "4093", "3136", "3999"], "paito_hist": [{"tgl": "2026-11-27", "periode": "HSM-2387", "res": "1388", "ts": 1796144500000, "order_idx": 0}, {"tgl": "2026-11-26", "periode": "HSM-2386", "res": "5980", "ts": 1796144499000, "order_idx": 1}, {"tgl": "2026-11-25", "periode": "HSM-2385", "res": "6483", "ts": 1796144498000, "order_idx": 2}, {"tgl": "2026-11-24", "periode": "HSM-2384", "res": "9939", "ts": 1796144497000, "order_idx": 3}, {"tgl": "2026-11-23", "periode": "HSM-2383", "res": "5034", "ts": 1796144496000, "order_idx": 4}, {"tgl": "2026-11-22", "periode": "HSM-2382", "res": "5726", "ts": 1796144495000, "order_idx": 5}, {"tgl": "2026-11-21", "periode": "HSM-2381", "res": "6752", "ts": 1796144494000, "order_idx": 6}, {"tgl": "2026-11-20", "periode": "HSM-2380", "res": "6351", "ts": 1796144493000, "order_idx": 7}, {"tgl": "2026-11-19", "periode": "HSM-2379", "res": "9254", "ts": 1796144492000, "order_idx": 8}, {"tgl": "2026-11-18", "periode": "HSM-2378", "res": "4093", "ts": 1796144491000, "order_idx": 9}, {"tgl": "2026-11-17", "periode": "HSM-2377", "res": "3136", "ts": 1796144490000, "order_idx": 10}, {"tgl": "2026-11-16", "periode": "HSM-2376", "res": "3999", "ts": 1796144489000, "order_idx": 11}], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "CHONBURI MORNING": {"jadwal": "TIAP HARI", "jam_result": "08:45", "jam_tutup": "08:35:00 WIB", "last_result": "4385", "riwayat": ["4385"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "MASSACHUSETTS EVENING": {"jadwal": "TIAP HARI", "jam_result": "08:50", "jam_tutup": "08:40:00 WIB", "last_result": "7635", "riwayat": ["7635"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "VEGAS EVENING": {"jadwal": "TIAP HARI", "jam_result": "09:00", "jam_tutup": "08:50:00 WIB", "last_result": "7035", "riwayat": ["7035"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "CHIANGMAI MORNING": {"jadwal": "TIAP HARI", "jam_result": "09:00", "jam_tutup": "08:50:00 WIB", "last_result": "0734", "riwayat": ["0734"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "VERONA MORNING": {"jadwal": "TIAP HARI", "jam_result": "09:08", "jam_tutup": "08:58:00 WIB", "last_result": "3258", "riwayat": ["3258"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "COVENTRY NIGHT": {"jadwal": "TIAP HARI", "jam_result": "09:15", "jam_tutup": "09:05:00 WIB", "last_result": "5095", "riwayat": ["5095"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "AUXERRE MORNING": {"jadwal": "TIAP HARI", "jam_result": "09:23", "jam_tutup": "09:13:00 WIB", "last_result": "9992", "riwayat": ["9992"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "JINJIANG": {"jadwal": "TIAP HARI", "jam_result": "09:30", "jam_tutup": "09:20:00 WIB", "last_result": "1338", "riwayat": ["1338"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "CALIFORNIA": {"jadwal": "TIAP HARI", "jam_result": "09:30", "jam_tutup": "09:20:00 WIB", "last_result": "5754", "riwayat": ["5754"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "FLORIDA EVENING": {"jadwal": "TIAP HARI", "jam_result": "09:45", "jam_tutup": "09:35:00 WIB", "last_result": "7676", "riwayat": ["7676"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "ROMA MORNING": {"jadwal": "TIAP HARI", "jam_result": "09:45", "jam_tutup": "09:35:00 WIB", "last_result": "3037", "riwayat": ["3037"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "MISSOURI EVENING": {"jadwal": "TIAP HARI", "jam_result": "09:59", "jam_tutup": "09:49:00 WIB", "last_result": "2583", "riwayat": ["2583"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "VANCOUVER MORNING": {"jadwal": "TIAP HARI", "jam_result": "10:00", "jam_tutup": "09:50:00 WIB", "last_result": "9534", "riwayat": ["9534"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "OREGON 09:00 WIB": {"jadwal": "TIAP HARI", "jam_result": "10:00", "jam_tutup": "09:50:00 WIB", "last_result": "6263", "riwayat": ["6263"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "BORDEAUX MORNING": {"jadwal": "TIAP HARI", "jam_result": "10:08", "jam_tutup": "09:58:00 WIB", "last_result": "7403", "riwayat": ["7403"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "TURIN MORNING": {"jadwal": "TIAP HARI", "jam_result": "10:15", "jam_tutup": "10:05:00 WIB", "last_result": "6020", "riwayat": ["6020"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "ILLINOIS EVENING": {"jadwal": "TIAP HARI", "jam_result": "10:20", "jam_tutup": "10:10:00 WIB", "last_result": "3339", "riwayat": ["3339"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "LYON MORNING": {"jadwal": "TIAP HARI", "jam_result": "10:23", "jam_tutup": "10:13:00 WIB", "last_result": "4837", "riwayat": ["4837"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "CONNECTICUT NIGHT": {"jadwal": "TIAP HARI", "jam_result": "10:29", "jam_tutup": "10:19:00 WIB", "last_result": "1100", "riwayat": ["1100"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "GWANGJU MORNING": {"jadwal": "TIAP HARI", "jam_result": "10:30", "jam_tutup": "10:20:00 WIB", "last_result": "9936", "riwayat": ["9936"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "NEW YORK EVENING": {"jadwal": "TIAP HARI", "jam_result": "10:35", "jam_tutup": "10:25:00 WIB", "last_result": "5356", "riwayat": ["5356"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "MILAN MORNING": {"jadwal": "TIAP HARI", "jam_result": "10:45", "jam_tutup": "10:35:00 WIB", "last_result": "7351", "riwayat": ["7351"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "LOUISIANA": {"jadwal": "TIAP HARI", "jam_result": "10:50", "jam_tutup": "10:30:00 WIB", "last_result": "0030", "riwayat": ["0030"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "INDIANA EVENING": {"jadwal": "TIAP HARI", "jam_result": "10:50", "jam_tutup": "10:40:00 WIB", "last_result": "2781", "riwayat": ["2781"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "NEW JERSEY EVENING": {"jadwal": "TIAP HARI", "jam_result": "10:56", "jam_tutup": "10:46:00 WIB", "last_result": "4891", "riwayat": ["4891"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "DERBY NIGHT": {"jadwal": "TIAP HARI", "jam_result": "11:00", "jam_tutup": "10:50:00 WIB", "last_result": "5221", "riwayat": ["5221"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "VIRGINIA NIGHT": {"jadwal": "TIAP HARI", "jam_result": "11:00", "jam_tutup": "10:50:00 WIB", "last_result": "9951", "riwayat": ["9951"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "NANTES MORNING": {"jadwal": "TIAP HARI", "jam_result": "11:08", "jam_tutup": "10:58:00 WIB", "last_result": "6087", "riwayat": ["6087"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "CESENA MORNING": {"jadwal": "TIAP HARI", "jam_result": "11:15", "jam_tutup": "11:05:00 WIB", "last_result": "7576", "riwayat": ["7576"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "NORTH CAROLINA EVENING": {"jadwal": "TIAP HARI", "jam_result": "11:22", "jam_tutup": "11:12:00 WIB", "last_result": "5645", "riwayat": ["5645"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "GEORGIA NIGHT": {"jadwal": "TIAP HARI", "jam_result": "11:35", "jam_tutup": "11:25:00 WIB", "last_result": "7651", "riwayat": ["7651"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "EXETER NIGHT": {"jadwal": "TIAP HARI", "jam_result": "11:45", "jam_tutup": "11:35:00 WIB", "last_result": "9395", "riwayat": ["9395"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "MANCHESTER NIGHT": {"jadwal": "TIAP HARI", "jam_result": "12:00", "jam_tutup": "11:50:00 WIB", "last_result": "5915", "riwayat": ["5915"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "BULLSEYE": {"jadwal": "TIAP HARI", "jam_result": "12:15", "jam_tutup": "11:55:00 WIB", "last_result": "0679", "riwayat": ["0679"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "MADRID MORNING": {"jadwal": "TIAP HARI", "jam_result": "12:15", "jam_tutup": "12:05:00 WIB", "last_result": "7581", "riwayat": ["7581"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "MENDOZA MORNING": {"jadwal": "TIAP HARI", "jam_result": "12:23", "jam_tutup": "12:13:00 WIB", "last_result": "2675", "riwayat": ["2675"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "VEGAS NIGHT": {"jadwal": "TIAP HARI", "jam_result": "12:30", "jam_tutup": "12:20:00 WIB", "last_result": "7249", "riwayat": ["7249"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "MARSEILLE MORNING": {"jadwal": "TIAP HARI", "jam_result": "12:30", "jam_tutup": "12:20:00 WIB", "last_result": "1174", "riwayat": ["1174"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "SALVADOR NIGHT": {"jadwal": "TIAP HARI", "jam_result": "12:45", "jam_tutup": "12:35:00 WIB", "last_result": "1433", "riwayat": ["1433"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "RESISTENCIA MORNING": {"jadwal": "TIAP HARI", "jam_result": "12:53", "jam_tutup": "12:43:00 WIB", "last_result": "7282", "riwayat": ["7282"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "KAWASAKI DAY": {"jadwal": "TIAP HARI", "jam_result": "13:00", "jam_tutup": "12:50:00 WIB", "last_result": "8407", "riwayat": ["8407"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "OREGON 12:00 WIB": {"jadwal": "TIAP HARI", "jam_result": "13:00", "jam_tutup": "12:50:00 WIB", "last_result": "9405", "riwayat": ["9405"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "AVELLANEDA MORNING": {"jadwal": "TIAP HARI", "jam_result": "13:08", "jam_tutup": "12:58:00 WIB", "last_result": "9775", "riwayat": ["9775"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "OXFORD NIGHT": {"jadwal": "TIAP HARI", "jam_result": "13:15", "jam_tutup": "13:05:00 WIB", "last_result": "7261", "riwayat": ["7261"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "QUILMES MORNING": {"jadwal": "TIAP HARI", "jam_result": "13:23", "jam_tutup": "13:13:00 WIB", "last_result": "2666", "riwayat": ["2666"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "HIROSHIMA DAY": {"jadwal": "TIAP HARI", "jam_result": "13:30", "jam_tutup": "13:20:00 WIB", "last_result": "2027", "riwayat": ["2027"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "SAN JUAN NIGHT": {"jadwal": "TIAP HARI", "jam_result": "13:45", "jam_tutup": "13:35:00 WIB", "last_result": "2035", "riwayat": ["2035"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "SYDNEY": {"jadwal": "Tiap hari", "jam_result": "13:55", "jam_tutup": "13:30:00 WIB", "last_result": "8876", "riwayat": ["8876"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "BRISBANE DAY": {"jadwal": "TIAP HARI", "jam_result": "14:00", "jam_tutup": "13:50:00 WIB", "last_result": "5861", "riwayat": ["5861"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "CONCORDIA MORNING": {"jadwal": "TIAP HARI", "jam_result": "14:08", "jam_tutup": "13:58:00 WIB", "last_result": "2812", "riwayat": ["2812"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "LANCASTER NIGHT": {"jadwal": "TIAP HARI", "jam_result": "14:15", "jam_tutup": "14:05:00 WIB", "last_result": "2375", "riwayat": ["2375"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "FORTALEZA MORNING": {"jadwal": "TIAP HARI", "jam_result": "14:23", "jam_tutup": "14:13:00 WIB", "last_result": "9433", "riwayat": ["9433"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "HOLLYWOOD": {"jadwal": "TIAP HARI", "jam_result": "14:30", "jam_tutup": "14:20:00 WIB", "last_result": "7958", "riwayat": ["7958"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "BARCELONA MORNING": {"jadwal": "TIAP HARI", "jam_result": "14:38", "jam_tutup": "14:28:00 WIB", "last_result": "0790", "riwayat": ["0790"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "ADELAIDE DAY": {"jadwal": "TIAP HARI", "jam_result": "14:45", "jam_tutup": "14:35:00 WIB", "last_result": "1417", "riwayat": ["1417"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "MESQUITA MORNING": {"jadwal": "TIAP HARI", "jam_result": "15:08", "jam_tutup": "14:58:00 WIB", "last_result": "8922", "riwayat": ["8922"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "NEWCASTLE NIGHT": {"jadwal": "TIAP HARI", "jam_result": "15:15", "jam_tutup": "15:05:00 WIB", "last_result": "1323", "riwayat": ["1323"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "NORWICH NIGHT": {"jadwal": "TIAP HARI", "jam_result": "15:23", "jam_tutup": "15:13:00 WIB", "last_result": "0927", "riwayat": ["0927"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "BUSAN DAY": {"jadwal": "TIAP HARI", "jam_result": "15:30", "jam_tutup": "15:20:00 WIB", "last_result": "1815", "riwayat": ["1815"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "BILBAO MORNING": {"jadwal": "TIAP HARI", "jam_result": "15:38", "jam_tutup": "15:28:00 WIB", "last_result": "3942", "riwayat": ["3942"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "NOTTINGHAM NIGHT": {"jadwal": "TIAP HARI", "jam_result": "15:45", "jam_tutup": "15:35:00 WIB", "last_result": "8776", "riwayat": ["8776"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "SEVILLA MORNING": {"jadwal": "TIAP HARI", "jam_result": "15:53", "jam_tutup": "15:43:00 WIB", "last_result": "8531", "riwayat": ["8531"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "VEGAS MIDNIGHT": {"jadwal": "TIAP HARI", "jam_result": "16:00", "jam_tutup": "15:50:00 WIB", "last_result": "8180", "riwayat": ["8180"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "GWANGJU DAY": {"jadwal": "TIAP HARI", "jam_result": "16:00", "jam_tutup": "15:50:00 WIB", "last_result": "1851", "riwayat": ["1851"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "PALMAS MORNING": {"jadwal": "TIAP HARI", "jam_result": "16:08", "jam_tutup": "15:58:00 WIB", "last_result": "9967", "riwayat": ["9967"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "LONDON NIGHT": {"jadwal": "TIAP HARI", "jam_result": "16:15", "jam_tutup": "16:05:00 WIB", "last_result": "1303", "riwayat": ["1303"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "TERESINA MORNING": {"jadwal": "TIAP HARI", "jam_result": "16:23", "jam_tutup": "16:13:00 WIB", "last_result": "1309", "riwayat": ["1309"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "COLOMBUS": {"jadwal": "TIAP HARI", "jam_result": "16:30", "jam_tutup": "16:20:00 WIB", "last_result": "5083", "riwayat": ["5083"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "LIMEIRA MORNING": {"jadwal": "TIAP HARI", "jam_result": "16:38", "jam_tutup": "16:28:00 WIB", "last_result": "2504", "riwayat": ["2504"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "CHENGDU DAY": {"jadwal": "TIAP HARI", "jam_result": "16:45", "jam_tutup": "16:35:00 WIB", "last_result": "1530", "riwayat": ["1530"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "VALENCIA MORNING": {"jadwal": "TIAP HARI", "jam_result": "17:00", "jam_tutup": "16:50:00 WIB", "last_result": "1509", "riwayat": ["1509"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "PORTSMOUTH NIGHT": {"jadwal": "TIAP HARI", "jam_result": "17:15", "jam_tutup": "17:05:00 WIB", "last_result": "8743", "riwayat": ["8743"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "BRADFORD MORNING": {"jadwal": "TIAP HARI", "jam_result": "17:30", "jam_tutup": "17:20:00 WIB", "last_result": "5941", "riwayat": ["5941"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "SINGAPORE": {"jadwal": "SELASA & JUMAT OFF", "jam_result": "17:40", "jam_tutup": "17:30:00 WIB", "last_result": "", "riwayat": [], "paito_hist": [], "last_update_tgl": "", "last_update_pkl": ""}, "SINGAPORE 3 PRIZE": {"jadwal": "SENIN, SELASA, KAMIS & JUMAT OFF", "jam_result": "17:40", "jam_tutup": "17:30:00 WIB", "last_result": "", "riwayat": [], "paito_hist": [], "last_update_tgl": "", "last_update_pkl": ""}, "SINGAPORE ANGKA PRIZE 2": {"jadwal": "SENIN, SELASA, KAMIS & JUMAT OFF", "jam_result": "17:40", "jam_tutup": "17:30:00 WIB", "last_result": "", "riwayat": [], "paito_hist": [], "last_update_tgl": "", "last_update_pkl": ""}, "SINGAPORE ANGKA PRIZE 3": {"jadwal": "SENIN, SELASA, KAMIS & JUMAT OFF", "jam_result": "17:40", "jam_tutup": "17:30:00 WIB", "last_result": "", "riwayat": [], "paito_hist": [], "last_update_tgl": "", "last_update_pkl": ""}, "KYOTO NIGHT": {"jadwal": "TIAP HARI", "jam_result": "17:45", "jam_tutup": "17:35:00 WIB", "last_result": "1646", "riwayat": ["1646"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "BIRMINGHAM MORNING": {"jadwal": "TIAP HARI", "jam_result": "18:00", "jam_tutup": "17:50:00 WIB", "last_result": "1508", "riwayat": ["1508"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "FUKUOKA NIGHT": {"jadwal": "TIAP HARI", "jam_result": "18:08", "jam_tutup": "17:58:00 WIB", "last_result": "8619", "riwayat": ["8619"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "LEICESTER MORNING": {"jadwal": "TIAP HARI", "jam_result": "18:15", "jam_tutup": "18:05:00 WIB", "last_result": "5384", "riwayat": ["5384"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "OSAKA NIGHT": {"jadwal": "TIAP HARI", "jam_result": "18:23", "jam_tutup": "18:13:00 WIB", "last_result": "3251", "riwayat": ["3251"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "KAWASAKI NIGHT": {"jadwal": "TIAP HARI", "jam_result": "18:30", "jam_tutup": "18:20:00 WIB", "last_result": "1260", "riwayat": ["1260"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "OKAYAMA NIGHT": {"jadwal": "TIAP HARI", "jam_result": "18:38", "jam_tutup": "18:28:00 WIB", "last_result": "1065", "riwayat": ["1065"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "LIVERPOOL MORNING": {"jadwal": "TIAP HARI", "jam_result": "18:45", "jam_tutup": "18:35:00 WIB", "last_result": "6326", "riwayat": ["6326"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "NAGOYA NIGHT": {"jadwal": "TIAP HARI", "jam_result": "18:53", "jam_tutup": "18:43:00 WIB", "last_result": "2891", "riwayat": ["2891"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "BRISTOL MORNING": {"jadwal": "TIAP HARI", "jam_result": "19:00", "jam_tutup": "18:50:00 WIB", "last_result": "9376", "riwayat": ["9376"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "RATCHABURI NIGHT": {"jadwal": "TIAP HARI", "jam_result": "19:08", "jam_tutup": "18:58:00 WIB", "last_result": "0351", "riwayat": ["0351"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "AMSTERDAM": {"jadwal": "TIAP HARI", "jam_result": "19:15", "jam_tutup": "19:05:00 WIB", "last_result": "8413", "riwayat": ["8413"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "BURIRAM NIGHT": {"jadwal": "TIAP HARI", "jam_result": "19:23", "jam_tutup": "19:13:00 WIB", "last_result": "7962", "riwayat": ["7962"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "BUSAN NIGHT": {"jadwal": "TIAP HARI", "jam_result": "19:30", "jam_tutup": "19:20:00 WIB", "last_result": "7319", "riwayat": ["7319"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "CHONBURI NIGHT": {"jadwal": "TIAP HARI", "jam_result": "19:38", "jam_tutup": "19:28:00 WIB", "last_result": "1055", "riwayat": ["1055"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "MANCHESTER MORNING": {"jadwal": "TIAP HARI", "jam_result": "19:45", "jam_tutup": "19:35:00 WIB", "last_result": "6708", "riwayat": ["6708"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "BANGKOK NIGHT": {"jadwal": "TIAP HARI", "jam_result": "19:53", "jam_tutup": "19:43:00 WIB", "last_result": "5080", "riwayat": ["5080"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "CAMBRIDGE MORNING": {"jadwal": "TIAP HARI", "jam_result": "20:00", "jam_tutup": "19:50:00 WIB", "last_result": "9581", "riwayat": ["9581"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "PCSO": {"jadwal": "MINGGU OFF", "jam_result": "20:10", "jam_tutup": "19:50:00 WIB", "last_result": "8500", "riwayat": ["8500"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "CHESTER MORNING": {"jadwal": "TIAP HARI", "jam_result": "20:15", "jam_tutup": "20:05:00 WIB", "last_result": "3109", "riwayat": ["3109"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "DERBY MORNING": {"jadwal": "TIAP HARI", "jam_result": "20:23", "jam_tutup": "20:13:00 WIB", "last_result": "8746", "riwayat": ["8746"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "NEWCASTLE MORNING": {"jadwal": "TIAP HARI", "jam_result": "20:30", "jam_tutup": "20:20:00 WIB", "last_result": "8773", "riwayat": ["8773"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "CHIANGMAI NIGHT": {"jadwal": "TIAP HARI", "jam_result": "20:38", "jam_tutup": "20:28:00 WIB", "last_result": "7219", "riwayat": ["7219"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "CANBERRA NIGHT": {"jadwal": "TIAP HARI", "jam_result": "20:45", "jam_tutup": "20:35:00 WIB", "last_result": "7631", "riwayat": ["7631"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "BRISBANE NIGHT": {"jadwal": "TIAP HARI", "jam_result": "21:00", "jam_tutup": "20:50:00 WIB", "last_result": "9184", "riwayat": ["9184"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "COVENTRY MORNING": {"jadwal": "TIAP HARI", "jam_result": "21:15", "jam_tutup": "21:05:00 WIB", "last_result": "4850", "riwayat": ["4850"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "VANCOUVER NIGHT": {"jadwal": "TIAP HARI", "jam_result": "21:30", "jam_tutup": "21:20:00 WIB", "last_result": "0853", "riwayat": ["0853"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "ADELAIDE NIGHT": {"jadwal": "TIAP HARI", "jam_result": "21:45", "jam_tutup": "21:35:00 WIB", "last_result": "6699", "riwayat": ["6699"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "EXETER MORNING": {"jadwal": "TIAP HARI", "jam_result": "22:00", "jam_tutup": "21:50:00 WIB", "last_result": "8617", "riwayat": ["8617"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "OXFORD MORNING": {"jadwal": "TIAP HARI", "jam_result": "22:15", "jam_tutup": "22:05:00 WIB", "last_result": "5481", "riwayat": ["5481"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "TENNESSE MORNING": {"jadwal": "MINGGU OFF", "jam_result": "22:20", "jam_tutup": "22:10:00 WIB", "last_result": "", "riwayat": [], "paito_hist": [], "last_update_tgl": "", "last_update_pkl": ""}, "CHENGDU NIGHT": {"jadwal": "TIAP HARI", "jam_result": "22:30", "jam_tutup": "22:20:00 WIB", "last_result": "3707", "riwayat": ["3707"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "LANCASTER MORNING": {"jadwal": "TIAP HARI", "jam_result": "22:45", "jam_tutup": "22:35:00 WIB", "last_result": "1457", "riwayat": ["1457"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "HONGKONG": {"jadwal": "Tiap hari", "jam_result": "23:00", "jam_tutup": "22:30:00 WIB", "last_result": "7330", "riwayat": ["7330"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "NORWICH MORNING": {"jadwal": "TIAP HARI", "jam_result": "23:15", "jam_tutup": "23:05:00 WIB", "last_result": "9690", "riwayat": ["9690"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "NOTTINGHAM MORNING": {"jadwal": "TIAP HARI", "jam_result": "23:30", "jam_tutup": "23:20:00 WIB", "last_result": "9157", "riwayat": ["9157"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "PORTSMOUTH MORNING": {"jadwal": "TIAP HARI", "jam_result": "23:45", "jam_tutup": "23:35:00 WIB", "last_result": "2472", "riwayat": ["2472"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "LONDON MORNING": {"jadwal": "TIAP HARI", "jam_result": "23:59", "jam_tutup": "23:50:00 WIB", "last_result": "6461", "riwayat": ["6461"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}, "VEGAS MORNING": {"jadwal": "TIAP HARI", "jam_result": "23:59", "jam_tutup": "23:49:00 WIB", "last_result": "4655", "riwayat": ["4655"], "paito_hist": [], "last_update_tgl": "08-12-2026", "last_update_pkl": "21:46"}}, "rekap_harian": [{"id": "ROMA NIGHT_06-12-2026_00:15:00_4160", "tanggal": "06-12-2026", "hari": "Minggu", "pukul": "00:15:00", "pasaran": "ROMA NIGHT", "result": "4160", "jam_jadwal": "00:15", "sumber": "WAP-Live"}], "saved_preds": {}, "eval_logs": [], "cooldown": {}, "learning": {}};
   const LIVE_CFG = {"autoLive": true, "strictScheduleGate": true, "onlyTodayDate": true, "intervalMs": 2000, "closeWarnMin": 3, "urlPrimary": "https://al.buahharum.cc/wapsecure/numberlocation.html", "urlBackup": "https://al.buahharum.cc/wap.html", "urlBackup2": "https://al.buahharum.cc/wapsecure/lastnumber/12.html", "inColab": false, "resetDb": false, "defaultMarket": "COVENTRY MORNING", "initialMaintenance": false, "defaultMp3Url": "", "defaultMp3Name": ""};
   const DB_KEY = "bh_alien_24h_db_v104";
   const ALARM_KEY = "bh_alien_24h_alarms_v104";
@@ -380,6 +427,24 @@
   if (!db.saved_preds) db.saved_preds = {};
   if (!db.eval_logs) db.eval_logs = [];
   if (!db.cooldown) db.cooldown = {};
+  if (!db.learning) db.learning = {};
+
+  const MARKET_ORDER_INDEX = {};
+  Object.keys(INITIAL_DB.markets).forEach((m, i) => { MARKET_ORDER_INDEX[m.trim().toUpperCase()] = i + 1; });
+  function getMarketNo(nama) {
+    const key = String(nama || "").trim().toUpperCase();
+    if (MARKET_ORDER_INDEX[key]) return MARKET_ORDER_INDEX[key];
+    const idx = Object.keys(db.markets).indexOf(key);
+    return idx >= 0 ? idx + 1 : 0;
+  }
+  function formatMarketLabel(nama) {
+    const clean = String(nama || "").trim().toUpperCase();
+    const no = getMarketNo(clean);
+    return no ? `#${no} ${clean}` : clean;
+  }
+  function stripMarketPrefix(raw) {
+    return String(raw || "").trim().replace(/^#?\d+[\s.\-:]+/, "").trim().toUpperCase();
+  }
 
   let alarmLogs = [];
   let firedAlarmKeys = new Set();
@@ -651,6 +716,11 @@
             db.cooldown[String(kCd).trim().toUpperCase()] = vCd;
           }
         }
+        if (savedDb.learning) {
+          for (const [kLr, vLr] of Object.entries(savedDb.learning)) {
+            db.learning[String(kLr).trim().toUpperCase()] = vLr;
+          }
+        }
       }
     } else {
       localStorage.removeItem(DB_KEY);
@@ -684,7 +754,8 @@
           history_sync: historySyncObj || undefined,
           saved_preds: db.saved_preds,
           eval_logs: db.eval_logs,
-          cooldown: db.cooldown
+          cooldown: db.cooldown,
+          learning: db.learning
         })], {}).catch(() => {});
       } catch (e) {}
     }
@@ -736,7 +807,7 @@
   })();
 
   const dl = document.getElementById("datalist-183");
-  if (dl) dl.innerHTML = Object.keys(db.markets).sort().map(m => `<option value="${m}">`).join("");
+  if (dl) dl.innerHTML = Object.keys(db.markets).sort((a, b) => (getMarketNo(a) || 9999) - (getMarketNo(b) || 9999)).map(m => `<option value="${formatMarketLabel(m)}">`).join("");
 
   window.stopCurrentAudio = function() {
     if (currentAudioEl) {
@@ -866,7 +937,7 @@
     if (resMin === null) return true;
     const nowMin = dtWib.getHours() * 60 + dtWib.getMinutes();
     if (resMin >= 1200 && nowMin < 360) return true;
-    if (nowMin < resMin - 2) return false;
+    if (nowMin < resMin - 12) return false;
     return true;
   }
 
@@ -959,21 +1030,92 @@
     if (el) el.textContent = msg;
   }
 
+  window.renderNotifHistoryPanel = function() {
+    const box = document.getElementById("bh-notif-history-items");
+    if (!box) return;
+    const rows = [];
+    (alarmLogs || []).forEach(a => {
+      const badgeColor = a.type === "HIT" ? "#10b981" : (a.type === "MISS" ? "#f43f5e" : (a.type === "TUTUP" ? "#f59e0b" : "#38bdf8"));
+      rows.push(`<div style="background:#0f172a; border-left:4px solid ${badgeColor}; padding:7px 9px; border-radius:8px; border:1px solid #334155;">
+        <div style="display:flex; justify-content:space-between; gap:6px; flex-wrap:wrap;">
+          <b style="color:#f8fafc;">${a.title}</b>
+          <span style="color:#94a3b8; font-size:10px;">${a.tanggal} ${a.pukul} WIB</span>
+        </div>
+        <div style="color:#cbd5e1; margin-top:2px;">${a.message}</div>
+      </div>`);
+    });
+    box.innerHTML = rows.length ? rows.join("") : `<div style="text-align:center; padding:14px; color:#94a3b8;">Belum ada riwayat notifikasi buka, tutup, atau hit/miss.</div>`;
+  };
+
+  let notifPanelHideTid = null;
+  window.toggleNotifHistoryPanel = function(forceState) {
+    const panel = document.getElementById("bh-notif-history-panel");
+    if (!panel) return;
+    const isCurrentlyOpen = panel.style.display !== "none" && panel.classList.contains("bh-notif-open");
+    const willOpen = typeof forceState === "boolean" ? forceState : !isCurrentlyOpen;
+    if (notifPanelHideTid) { clearTimeout(notifPanelHideTid); notifPanelHideTid = null; }
+    if (willOpen) {
+      if (typeof toggleBuahListBox === "function") toggleBuahListBox(false);
+      const anchor = document.getElementById("bh-toast-anchor");
+      const toast = document.getElementById("bh-live-toast");
+      const refEl = (toast && toast.style.display !== "none") ? toast : anchor;
+      let hPx = Math.round(window.innerHeight * 0.6);
+      if (refEl) {
+        const rect = refEl.getBoundingClientRect();
+        hPx = Math.max(220, Math.round(window.innerHeight - Math.max(rect.top, 8) - 12));
+      }
+      panel.style.top = "0px";
+      panel.style.height = hPx + "px";
+      renderNotifHistoryPanel();
+      panel.style.display = "flex";
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => { panel.classList.add("bh-notif-open"); });
+      });
+    } else {
+      panel.classList.remove("bh-notif-open");
+      notifPanelHideTid = setTimeout(() => {
+        if (!panel.classList.contains("bh-notif-open")) panel.style.display = "none";
+      }, 220);
+    }
+  };
+
+  window.clearNotifHistoryFromPanel = function() {
+    alarmLogs = [];
+    saveState(false);
+    updateCounters();
+    renderNotifHistoryPanel();
+  };
+
   function sendDesktopNotification(title, body) {
     if ("Notification" in window && Notification.permission === "granted") {
-      try { new Notification(title, { body }); } catch (e) {}
+      try {
+        const n = new Notification(title, { body });
+        n.onclick = function() {
+          try { window.focus(); toggleNotifHistoryPanel(true); } catch (e) {}
+        };
+      } catch (e) {}
+    }
+  }
+
+  function syncAudioButtonUI() {
+    const btn = document.getElementById("btn-unlock-audio");
+    if (!btn) return;
+    const isOn = Boolean(audioUnlocked && prefs.chime);
+    if (isOn) {
+      btn.textContent = "🔊 Audio: ON";
+      btn.style.background = "#059669";
+      btn.style.color = "#ecfdf5";
+    } else {
+      btn.textContent = "🔇 Audio: OFF";
+      btn.style.background = "#334155";
+      btn.style.color = "#cbd5e1";
     }
   }
 
   window.unlockAudioAndWakeLock = async function(withConfirmation = true) {
     ensureAudioContext();
     audioUnlocked = true;
-    const btn = document.getElementById("btn-unlock-audio");
-    if (btn) {
-      btn.textContent = "🔊 Audio: AKTIF";
-      btn.style.background = "#059669";
-      btn.style.color = "#ecfdf5";
-    }
+    syncAudioButtonUI();
     if ("Notification" in window && Notification.permission === "default") {
       try { await Notification.requestPermission(); } catch (e) {}
     }
@@ -988,12 +1130,32 @@
     }
     if (withConfirmation) {
       playMp3OrSynth("HIT");
-      updateSfxStatusUI("🎵 Audio & Mode Latar Belakang Aktif");
+      updateSfxStatusUI("🎵 Audio ON & Mode Latar Belakang Aktif");
+    }
+  };
+
+  window.toggleAudioOnOff = async function() {
+    const isCurrentlyOn = Boolean(audioUnlocked && prefs.chime);
+    if (isCurrentlyOn) {
+      prefs.chime = false;
+      audioUnlocked = false;
+      const chk = document.getElementById("chk-chime");
+      if (chk) chk.checked = false;
+      if (typeof stopCurrentAudio === "function") stopCurrentAudio();
+      syncAudioButtonUI();
+      saveState(false);
+      updateSfxStatusUI("🔇 Audio: OFF");
+    } else {
+      prefs.chime = true;
+      const chk = document.getElementById("chk-chime");
+      if (chk) chk.checked = true;
+      saveState(false);
+      await unlockAudioAndWakeLock(true);
     }
   };
 
   document.getElementById("bh-alien-app").addEventListener("pointerdown", function() {
-    if (!audioUnlocked) unlockAudioAndWakeLock(false);
+    if (!audioUnlocked && prefs.chime) unlockAudioAndWakeLock(false);
   }, { once: true });
 
   function triggerAlert(type, title, message) {
@@ -1017,7 +1179,7 @@
       const [bg, brd] = colors[type] || ["linear-gradient(90deg, #065f46, #047857)", "#34d399"];
       toast.style.background = bg;
       toast.style.borderColor = brd;
-      toast.innerHTML = `${title} — ${message} (${pkl} WIB)`;
+      toast.innerHTML = `${title} — ${message} (${pkl} WIB) <span style="opacity:0.9; font-size:10px; text-decoration:underline; margin-left:4px;">[Lihat Ruang Notif ▾]</span>`;
     }
 
     alarmLogs.unshift({ id: Date.now() + Math.random(), type, tanggal: tgl, hari, pukul: pkl, title, message });
@@ -1025,6 +1187,7 @@
     saveState(false);
     updateCounters();
     if (document.getElementById("view-log").style.display !== "none") renderLogTab();
+    if (document.getElementById("bh-notif-history-panel") && document.getElementById("bh-notif-history-panel").style.display !== "none") renderNotifHistoryPanel();
   }
 
   window.testSound = function(kind) {
@@ -1053,7 +1216,7 @@
           if (!firedAlarmKeys.has(key)) {
             firedAlarmKeys.add(key);
             changedFired = true;
-            triggerAlert("TUTUP", `⏰ SEGERA TUTUP (${diffClose === 0 ? "Tepat Waktu" : diffClose + " MNT"}): ${nama}`, `Tutup pukul ${formatTutupSec(info.jam_tutup)} • Result ${info.jam_result} WIB`);
+            triggerAlert("TUTUP", `⏰ SEGERA TUTUP (${diffClose === 0 ? "Tepat Waktu" : diffClose + " MNT"}): ${formatMarketLabel(nama)}`, `Tutup pukul ${formatTutupSec(info.jam_tutup)} • Result ${info.jam_result} WIB`);
           }
         }
       }
@@ -1066,7 +1229,7 @@
           if (!firedAlarmKeys.has(key)) {
             firedAlarmKeys.add(key);
             changedFired = true;
-            triggerAlert("BUKA", `🟢 PASARAN BUKA: ${nama}`, `Dibuka kembali untuk putaran berikutnya (Tutup ${formatTutupSec(info.jam_tutup)})`);
+            triggerAlert("BUKA", `🟢 PASARAN BUKA: ${formatMarketLabel(nama)}`, `Dibuka kembali untuk putaran berikutnya (Tutup ${formatTutupSec(info.jam_tutup)})`);
           }
         }
       }
@@ -1109,6 +1272,155 @@
     if (!db.cooldown[key]) db.cooldown[key] = { slots: [Array(10).fill(0), Array(10).fill(0), Array(10).fill(0), Array(10).fill(0)], pairs2d: {} };
     if (!db.cooldown[key].pairs2d) db.cooldown[key].pairs2d = {};
     return db.cooldown[key];
+  }
+
+  const LEARNING_KEYS = ["freqShort", "freqMidLong", "dueGap", "mystic", "trans"];
+  const LEARNING_PRESETS = {
+    SEIMBANG:     { freqShort: 1.00, freqMidLong: 1.00, dueGap: 1.00, mystic: 1.00, trans: 1.00 },
+    PANAS:        { freqShort: 1.55, freqMidLong: 1.25, dueGap: 0.65, mystic: 0.85, trans: 1.10 },
+    DINGIN_DUE:   { freqShort: 0.65, freqMidLong: 0.80, dueGap: 1.65, mystic: 1.20, trans: 1.05 },
+    MISTIK_TRANS: { freqShort: 0.80, freqMidLong: 0.85, dueGap: 1.05, mystic: 1.55, trans: 1.55 }
+  };
+  function clampLearningWeight(v) {
+    return Math.max(0.35, Math.min(2.20, Number(v) || 1.0));
+  }
+  function getMarketLearning(nama) {
+    const key = (nama || "").trim().toUpperCase();
+    if (!db.learning) db.learning = {};
+    if (!db.learning[key]) {
+      db.learning[key] = {
+        weights: { ...LEARNING_PRESETS.SEIMBANG },
+        lossStreak: 0,
+        hitStreak: 0,
+        mode: "SEIMBANG",
+        tunedForLast4: "",
+        upgrades: 0,
+        lastReason: "Mode awal seimbang (siap belajar otomatis)"
+      };
+    }
+    const lr = db.learning[key];
+    if (!lr.weights) lr.weights = { ...LEARNING_PRESETS.SEIMBANG };
+    LEARNING_KEYS.forEach(k => { lr.weights[k] = clampLearningWeight(lr.weights[k]); });
+    return lr;
+  }
+  function detectLearningMode(weights, lossStreak) {
+    if (lossStreak >= 2) return "RECOVERY";
+    let bestK = "SEIMBANG", bestV = 1.18;
+    if (weights.freqShort >= bestV && weights.freqShort >= weights.dueGap) { bestK = "PANAS"; bestV = weights.freqShort; }
+    if (weights.dueGap >= bestV) { bestK = "DINGIN_DUE"; bestV = weights.dueGap; }
+    const mt = (weights.mystic + weights.trans) / 2;
+    if (mt >= 1.24 && mt >= bestV) { bestK = "MISTIK_TRANS"; }
+    return bestK;
+  }
+  function computeSlotComponentMatrix(riwSlice, globalTrans) {
+    const hasData = riwSlice.length > 0;
+    const last4 = hasData ? riwSlice[0] : "0000";
+    const lastDigits = hasData ? last4.split("").map(Number) : [0, 0, 0, 0];
+    const lastTailNum = hasData ? parseInt(last4.slice(2, 4), 10) : 0;
+    const taysenPair = TAYSEN_2D[lastTailNum] || "00";
+    const taysenDigits = [parseInt(taysenPair[0], 10), parseInt(taysenPair[1], 10)];
+
+    const freqShort = Array.from({ length: 4 }, () => Array(10).fill(0));
+    const freqMidLong = Array.from({ length: 4 }, () => Array(10).fill(0));
+    const dueGap = Array.from({ length: 4 }, () => Array(10).fill(0));
+    const mystic = Array.from({ length: 4 }, () => Array(10).fill(0));
+    const trans = Array.from({ length: 4 }, () => Array(10).fill(0));
+
+    riwSlice.slice(0, 60).forEach((draw, idx) => {
+      if (!/^\d{4}$/.test(draw)) return;
+      const wS = idx < 5 ? 1.55 : 0;
+      const wML = (idx < 20 ? 0.65 : 0) + (0.25 * Math.pow(0.96, idx));
+      for (let p = 0; p < 4; p++) {
+        const dg = parseInt(draw[p], 10);
+        if (wS > 0) freqShort[p][dg] += wS;
+        freqMidLong[p][dg] += wML;
+      }
+    });
+
+    if (hasData) {
+      for (let p = 0; p < 4; p++) {
+        const lastD = lastDigits[p];
+        for (let d = 0; d < 10; d++) {
+          let gap = riwSlice.findIndex(draw => /^\d{4}$/.test(draw) && parseInt(draw[p], 10) === d);
+          if (gap === -1) gap = riwSlice.length + 3;
+          const ds = gap <= 14 ? gap * 0.14 : (14 * 0.14 - (gap - 14) * 0.04);
+          dueGap[p][d] = Math.max(0.05, ds);
+        }
+        mystic[p][INDEX_MAP[lastD]] += 0.90;
+        mystic[p][ML_MAP[lastD]] += 0.85;
+        mystic[p][MB_MAP[lastD]] += 0.85;
+        if (p >= 2) mystic[p][taysenDigits[p - 2]] += 0.72;
+
+        const gRow = globalTrans[p][lastD];
+        const gSum = gRow.reduce((a, b) => a + b, 0) || 1;
+        for (let d = 0; d < 10; d++) trans[p][d] += (gRow[d] / gSum) * 4.4;
+        for (let i = 0; i < Math.min(riwSlice.length - 1, 40); i++) {
+          if (parseInt(riwSlice[i + 1][p], 10) === lastD) {
+            trans[p][parseInt(riwSlice[i][p], 10)] += 0.92 * Math.pow(0.94, i);
+          }
+        }
+      }
+    }
+    return { freqShort, freqMidLong, dueGap, mystic, trans };
+  }
+  function autoTuneMarketIfReady(nama, riw, globalTrans) {
+    if (!riw || riw.length < 6) return;
+    const lr = getMarketLearning(nama);
+    if (lr.tunedForLast4 === riw[0]) return;
+    const steps = Math.min(riw.length - 1, 10);
+    const candidates = [
+      ["CURRENT", lr.weights],
+      ["SEIMBANG", LEARNING_PRESETS.SEIMBANG],
+      ["PANAS", LEARNING_PRESETS.PANAS],
+      ["DINGIN_DUE", LEARNING_PRESETS.DINGIN_DUE],
+      ["MISTIK_TRANS", LEARNING_PRESETS.MISTIK_TRANS]
+    ];
+    let bestName = "CURRENT", bestPreset = lr.weights, bestScore = -1;
+    for (const [cName, cW] of candidates) {
+      let score = 0;
+      for (let i = 0; i < steps; i++) {
+        const target = riw[i];
+        if (!/^\d{4}$/.test(target)) continue;
+        const subRiw = riw.slice(i + 1);
+        const mat = computeSlotComponentMatrix(subRiw, globalTrans);
+        let hit2d = true, hit4d = true;
+        for (let p = 0; p < 4; p++) {
+          const arr = [];
+          for (let d = 0; d < 10; d++) {
+            const s = 1.0
+              + cW.freqShort * mat.freqShort[p][d]
+              + cW.freqMidLong * mat.freqMidLong[p][d]
+              + cW.dueGap * mat.dueGap[p][d]
+              + cW.mystic * mat.mystic[p][d]
+              + cW.trans * mat.trans[p][d];
+            arr.push({ d, s });
+          }
+          arr.sort((a, b) => b.s - a.s);
+          const top8 = arr.slice(0, 8).map(x => x.d);
+          const td = parseInt(target[p], 10);
+          if (top8.includes(td)) score += 0.25;
+          else {
+            hit4d = false;
+            if (p >= 2) hit2d = false;
+          }
+        }
+        if (hit2d) score += 1.5;
+        if (hit4d) score += 3.0;
+      }
+      if (score > bestScore) { bestScore = score; bestName = cName; bestPreset = cW; }
+    }
+    if (bestName !== "CURRENT") {
+      LEARNING_KEYS.forEach(k => {
+        lr.weights[k] = clampLearningWeight(lr.weights[k] * 0.45 + bestPreset[k] * 0.55);
+      });
+      lr.upgrades = (lr.upgrades || 0) + 1;
+      lr.mode = detectLearningMode(lr.weights, lr.lossStreak || 0);
+      lr.lastReason = `Auto-Backtest ${steps}x paito → geser ke ${bestName}`;
+    } else if (!lr.lastReason) {
+      lr.lastReason = `Auto-Backtest ${steps}x paito: pola aktif masih terbaik`;
+    }
+    lr.tunedForLast4 = riw[0];
+    saveState(false);
   }
 
   function getMarketAccuracyBoost(nama) {
@@ -1187,6 +1499,51 @@
     }
     cd.pairs2d[tail2d] = poltar8_2dHit ? 2 : Math.max(-4, (cd.pairs2d[tail2d] || 0) - 1);
 
+    // SELF-LEARNING & AUTO-RECOVERY: Update bobot komponen otomatis dari hasil evaluasi
+    const lr = getMarketLearning(keyMkt);
+    if (saved.compTops) {
+      for (const ck of LEARNING_KEYS) {
+        const slotTops = saved.compTops[ck];
+        if (!Array.isArray(slotTops) || slotTops.length !== 4) continue;
+        let compHits = 0;
+        for (let p = 0; p < 4; p++) {
+          if (Array.isArray(slotTops[p]) && slotTops[p].includes(digits[p])) compHits++;
+        }
+        if (compHits >= 3) lr.weights[ck] = clampLearningWeight(lr.weights[ck] * 1.08 + 0.04);
+        else if (compHits === 2) lr.weights[ck] = clampLearningWeight(lr.weights[ck] * 1.02);
+        else lr.weights[ck] = clampLearningWeight(lr.weights[ck] * 0.91 - 0.02);
+      }
+    }
+    if (poltar8_2dHit) {
+      lr.lossStreak = 0;
+      lr.hitStreak = (lr.hitStreak || 0) + 1;
+      lr.upgrades = (lr.upgrades || 0) + 1;
+      lr.mode = detectLearningMode(lr.weights, 0);
+      lr.lastReason = `Skill Naik (${poltar8_4dHit ? "4D" : poltar8_3dHit ? "3D" : "2D"} HIT): perkuat sinyal jitu`;
+    } else {
+      lr.lossStreak = (lr.lossStreak || 0) + 1;
+      lr.hitStreak = 0;
+      if (lr.lossStreak >= 2) {
+        if (lr.lossStreak % 2 === 0) {
+          lr.weights.dueGap = clampLearningWeight(lr.weights.dueGap * 1.22 + 0.08);
+          lr.weights.mystic = clampLearningWeight(lr.weights.mystic * 1.15 + 0.05);
+          lr.weights.freqShort = clampLearningWeight(lr.weights.freqShort * 0.80);
+        } else {
+          lr.weights.trans = clampLearningWeight(lr.weights.trans * 1.20 + 0.06);
+          lr.weights.freqMidLong = clampLearningWeight(lr.weights.freqMidLong * 1.12);
+          lr.weights.dueGap = clampLearningWeight(lr.weights.dueGap * 0.85);
+        }
+        lr.tunedForLast4 = "";
+        lr.upgrades = (lr.upgrades || 0) + 1;
+        lr.mode = "RECOVERY";
+        lr.lastReason = `Auto-Recovery (${lr.lossStreak}x MISS): geser bobot & uji ulang paito otomatis`;
+      } else {
+        lr.upgrades = (lr.upgrades || 0) + 1;
+        lr.mode = detectLearningMode(lr.weights, lr.lossStreak);
+        lr.lastReason = `Penyesuaian bobot otomatis pasca 1x MISS`;
+      }
+    }
+
     const { tgl, hari, pkl } = getTglHariPkl();
     db.eval_logs.unshift({
       id: forceReeval ? `${keyMkt}_${tgl}_${pkl}_${hasil4d}_M` : `${keyMkt}_${tgl}_${pkl}_${hasil4d}`,
@@ -1194,6 +1551,7 @@
       hari,
       pukul: (metaInfo && metaInfo.pukul) ? metaInfo.pukul : pkl,
       pasaran: keyMkt,
+      basedOnLast: saved.basedOnLast || "",
       hasil: hasil4d,
       poltar8Str: p8.map(arr => arr.join("")).join(" × "),
       hitAs8, hitKop8, hitKep8, hitEko8,
@@ -1214,6 +1572,8 @@
     saved.locked = false;
     saveState(true);
     updateCounters();
+    if (typeof renderQuickClosingBar === "function") renderQuickClosingBar();
+    if (document.getElementById("view-log") && document.getElementById("view-log").style.display !== "none" && typeof renderLogTab === "function") renderLogTab();
 
     if (playEvalSoundNow) {
       if (poltar8_4dHit) {
@@ -1247,6 +1607,10 @@
       target4d = p.last4;
     }
     if (!/^\d{4}$/.test(target4d)) return alert("Belum ada angka result 4D untuk dievaluasi pada pasaran ini.");
+    const curSnap = db.saved_preds[p.nama];
+    if (!/^\d{4}$/.test(typed4d) && curSnap && curSnap.basedOnLast === target4d) {
+      return alert(`Result ${target4d} sudah dievaluasi pada putaran sebelumnya dan kini menjadi acuan untuk prediksi putaran berikutnya. Masukkan angka result baru di kotak input jika ingin mengevaluasi.`);
+    }
     if (!db.saved_preds[p.nama]) persistPredictionSnapshot(p, true, true);
     evaluatePredictionAgainstResult(p.nama, target4d, true, metaInfo, true);
     renderLogTab();
@@ -1265,42 +1629,27 @@
     const cd = getMarketCooldown(nama);
     const accBoost = getMarketAccuracyBoost(nama);
 
-    const slotProbs = [], slotRankings = [];
-    const lastTailNum = hasData ? parseInt(last4.slice(2, 4), 10) : 0;
-    const taysenPair = TAYSEN_2D[lastTailNum] || "00";
-    const taysenDigits = [parseInt(taysenPair[0], 10), parseInt(taysenPair[1], 10)];
-
-    const winFreq = Array.from({ length: 4 }, () => Array(10).fill(0));
-    riw.slice(0, 60).forEach((draw, idx) => {
-      if (!/^\d{4}$/.test(draw)) return;
-      const wShort = idx < 5 ? 1.55 : 0;
-      const wMid = idx < 20 ? 0.65 : 0;
-      const wLong = 0.25 * Math.pow(0.96, idx);
-      for (let p = 0; p < 4; p++) {
-        winFreq[p][parseInt(draw[p], 10)] += (wShort + wMid + wLong);
-      }
+    if (hasData) autoTuneMarketIfReady(nama, riw, globalTrans);
+    const lr = getMarketLearning(nama);
+    const W = lr.weights;
+    const mat = computeSlotComponentMatrix(riw, globalTrans);
+    const compTops = {};
+    LEARNING_KEYS.forEach(ck => {
+      compTops[ck] = mat[ck].map(arr =>
+        arr.map((val, digit) => ({ digit, val })).sort((a, b) => b.val - a.val).slice(0, 5).map(x => x.digit)
+      );
     });
 
+    const slotProbs = [], slotRankings = [];
     for (let p = 0; p < 4; p++) {
       const rawScores = Array(10).fill(1.0);
-      const lastD = lastDigits[p];
       if (hasData) {
         for (let d = 0; d < 10; d++) {
-          rawScores[d] += winFreq[p][d];
-          let gap = riw.findIndex(draw => /^\d{4}$/.test(draw) && parseInt(draw[p], 10) === d);
-          if (gap === -1) gap = riw.length + 3;
-          const dueScore = gap <= 14 ? gap * 0.14 : (14 * 0.14 - (gap - 14) * 0.04);
-          rawScores[d] += Math.max(0.05, dueScore);
-        }
-        rawScores[INDEX_MAP[lastD]] += 0.90;
-        rawScores[ML_MAP[lastD]] += 0.85;
-        rawScores[MB_MAP[lastD]] += 0.85;
-        if (p >= 2) rawScores[taysenDigits[p - 2]] += 0.72;
-        const gRow = globalTrans[p][lastD];
-        const gSum = gRow.reduce((a, b) => a + b, 0);
-        for (let d = 0; d < 10; d++) rawScores[d] += (gRow[d] / gSum) * 4.4;
-        for (let i = 0; i < Math.min(riw.length - 1, 40); i++) {
-          if (parseInt(riw[i + 1][p], 10) === lastD) rawScores[parseInt(riw[i][p], 10)] += 0.92 * Math.pow(0.94, i);
+          rawScores[d] += W.freqShort * mat.freqShort[p][d]
+            + W.freqMidLong * mat.freqMidLong[p][d]
+            + W.dueGap * mat.dueGap[p][d]
+            + W.mystic * mat.mystic[p][d]
+            + W.trans * mat.trans[p][d];
         }
       }
       for (let d = 0; d < 10; d++) {
@@ -1490,7 +1839,7 @@
       nama, info, riw, paitoHist, hasData, last4, slotProbs, slotRankings,
       poltar8D, poltar8Weak, poltar8SlotProb, poltar8_2dTop, poltar8_3dTop, poltar8_4dTop,
       cbList, mkList, nagaList, bbfsDigits, bbfs4dLines, pairsDepan, pairsTengah, pairsBelakang,
-      core4, bb24Lines, poltar95, activePoltarLines, poltarLabel
+      core4, bb24Lines, poltar95, activePoltarLines, poltarLabel, compTops, learningInfo: lr
     };
   }
 
@@ -1562,6 +1911,8 @@
       evaluatedFor: "",
       locked: true,
       poltar8D: p.poltar8D.map(arr => [...arr]),
+      poltar8Weak: p.poltar8Weak.map(arr => [...arr]),
+      poltar8SlotProb: [...p.poltar8SlotProb],
       cbMain: p.cbList[0].digit,
       cbBackup: p.cbList[1].digit,
       mkTop: p.mkList.slice(0, 3).map(x => x.pair),
@@ -1573,7 +1924,8 @@
       topBelakang: p.pairsBelakang.slice(0, 8).map(x => x.line),
       poltar95Lines: p.poltar95.map(x => x.line),
       poltarLines: p.activePoltarLines.map(x => x.line),
-      slotTopDigits: p.slotRankings.map(r => r.slice(0, 8).map(x => x.digit))
+      slotTopDigits: p.slotRankings.map(r => r.slice(0, 8).map(x => x.digit)),
+      compTops: p.compTops || null
     };
     saveState(isManualClick);
   }
@@ -1599,15 +1951,60 @@
     if (btn) { btn.textContent = "🔒 Terkunci!"; btn.style.background = "#059669"; }
   };
 
+  window.renderMarketHistoryModal = function() {
+    const panel = document.getElementById("bh-market-history-panel");
+    const listEl = document.getElementById("bh-mh-list");
+    const titleEl = document.getElementById("bh-mh-title");
+    if (!panel || !listEl) return;
+    const info = db.markets[activeAlienMarket];
+    if (!info) return;
+    normalizeMarketData(info);
+    if (titleEl) titleEl.textContent = `📜 RIWAYAT RESULT: ${formatMarketLabel(activeAlienMarket)} (${info.riwayat.length}x)`;
+    const paitoMap = new Map();
+    (info.paito_hist || []).forEach(x => {
+      if (x && /^\d{4}$/.test(x.res) && !paitoMap.has(x.res)) paitoMap.set(x.res, x);
+    });
+    const rows = (info.riwayat || []);
+    if (!rows.length) {
+      listEl.innerHTML = `<div style="text-align:center; padding:12px; color:#94a3b8;">Belum ada riwayat result tersimpan untuk pasaran ini.</div>`;
+      return;
+    }
+    listEl.innerHTML = rows.map((res, idx) => {
+      const meta = paitoMap.get(res);
+      const tglTxt = (meta && meta.tgl) ? meta.tgl : (idx === 0 && info.last_update_tgl ? info.last_update_tgl : "-");
+      const perTxt = (meta && meta.periode) ? ` • ${meta.periode}` : "";
+      const tag = idx === 0 ? `<span style="background:#065f46; color:#34d399; padding:1px 5px; border-radius:4px; font-size:9px; margin-left:4px;">TERBARU</span>` : "";
+      return `<div style="display:flex; justify-content:space-between; align-items:center; background:#1e293b; padding:6px 9px; border-radius:7px; border:1px solid #334155;">
+        <span style="color:#cbd5e1;"><b>#${idx + 1}</b> <span style="color:#94a3b8;">${tglTxt}${perTxt}</span>${tag}</span>
+        <b style="color:#fbbf24; font-size:14px;">${res}</b>
+      </div>`;
+    }).join("");
+  };
+
+  window.toggleMarketHistoryModal = function(forceState) {
+    const panel = document.getElementById("bh-market-history-panel");
+    if (!panel) return;
+    const willOpen = typeof forceState === "boolean" ? forceState : (panel.style.display === "none");
+    panel.style.display = willOpen ? "block" : "none";
+    if (willOpen) renderMarketHistoryModal();
+  };
+
+  window.copyActiveMarketHistory = function() {
+    const info = db.markets[activeAlienMarket];
+    if (!info || !info.riwayat || !info.riwayat.length) return;
+    const txt = `${formatMarketLabel(activeAlienMarket)} (${info.riwayat.length}x):\n` + info.riwayat.map((r, i) => `${i + 1}. ${r}`).join("\n");
+    copyTextQuick("btn-copy-mh", txt, "✓ Tersalin!");
+  };
+
   window.selectAlienMarket = function(rawName) {
-    const cleanName = (rawName || "").trim().toUpperCase();
+    const cleanName = stripMarketPrefix(rawName);
     if (!cleanName) return;
     if (!db.markets[cleanName]) {
       const found = Object.keys(db.markets).find(k => k.includes(cleanName));
       if (found) activeAlienMarket = found;
       else return alert("Pasaran tidak ditemukan.");
     } else activeAlienMarket = cleanName;
-    document.getElementById("alien-market-input").value = activeAlienMarket;
+    document.getElementById("alien-market-input").value = formatMarketLabel(activeAlienMarket);
     saveUiState();
     switchTab("ALIEN");
   };
@@ -1615,12 +2012,23 @@
   window.renderAlienView = function() {
     if (!db.markets[activeAlienMarket]) activeAlienMarket = "ROMA NIGHT";
     normalizeMarketData(db.markets[activeAlienMarket]);
-    document.getElementById("alien-market-input").value = activeAlienMarket;
+    document.getElementById("alien-market-input").value = formatMarketLabel(activeAlienMarket);
     const p = computeAlienPrediction(activeAlienMarket);
     lastComputedPred = p;
 
-    if (p.hasData && (!db.saved_preds[p.nama] || db.saved_preds[p.nama].evaluatedFor)) {
-      persistPredictionSnapshot(p, false, true);
+    if (p.hasData) {
+      const curSnap = db.saved_preds[p.nama];
+      if (!curSnap || curSnap.evaluatedFor || curSnap.basedOnLast !== p.last4) {
+        persistPredictionSnapshot(p, false, true);
+      } else if (curSnap.poltar8D && curSnap.poltar8D.length === 4) {
+        p.poltar8D = curSnap.poltar8D.map(arr => [...arr]);
+        if (curSnap.poltar8Weak && curSnap.poltar8Weak.length === 4) {
+          p.poltar8Weak = curSnap.poltar8Weak.map(arr => [...arr]);
+        }
+        if (curSnap.poltar8SlotProb && curSnap.poltar8SlotProb.length === 4) {
+          p.poltar8SlotProb = [...curSnap.poltar8SlotProb];
+        }
+      }
     }
 
     const { w } = getTglHariPkl();
@@ -1631,11 +2039,12 @@
     const diffClose = tutupMin !== null ? (tutupMin - nowMin + 1440) % 1440 : 0;
     const isOpen = !libur && (diffClose <= diffRes);
 
+    const cdBanner = computeMarketCountdown(p.nama, p.info, w);
     const statusBadge = libur
       ? `<span style="background:#7f1d1d; color:#fca5a5; padding:2px 7px; border-radius:6px; font-size:11px; font-weight:800;">LIBUR (${p.info.jadwal})</span>`
       : (isOpen
-        ? `<span style="background:#065f46; color:#34d399; padding:2px 7px; border-radius:6px; font-size:11px; font-weight:800;">🟢 BUKA • Tutup ${diffClose} mnt</span>`
-        : `<span style="background:#78350f; color:#fde047; padding:2px 7px; border-radius:6px; font-size:11px; font-weight:800;">🔒 TUTUP • Result ${diffRes} mnt</span>`);
+        ? `<span style="background:#065f46; color:#34d399; padding:2px 7px; border-radius:6px; font-size:11px; font-weight:800; font-family:monospace;">🟢 BUKA • Tutup ${cdBanner ? formatSecHMS(cdBanner.diffCloseSec) : diffClose + " mnt"}</span>`
+        : `<span style="background:#78350f; color:#fde047; padding:2px 7px; border-radius:6px; font-size:11px; font-weight:800; font-family:monospace;">🔒 TUTUP • Result ${cdBanner ? formatSecHMS(cdBanner.diffResSec) : diffRes + " mnt"}</span>`);
 
     const official = getLatestOfficialResult(p.nama);
     const officialBadge = official
@@ -1643,22 +2052,32 @@
       : `<div style="font-size:11px; color:#94a3b8; margin-top:4px;">ℹ️ Belum ada result tersimpan — siap input 4D atau tarik live.</div>`;
 
     const savedSnap = db.saved_preds[p.nama];
+    const alreadyEvaluatedCurrent = Boolean(savedSnap && official && savedSnap.basedOnLast === official.result);
     const lockNote = (savedSnap && !savedSnap.evaluatedFor)
-      ? `<div style="font-size:10px; color:#34d399; margin-top:3px;">🔒 Poltar 8D & Prediksi Terkunci (${savedSnap.savedAt || "Aktif"}) • Siap dievaluasi</div>`
+      ? `<div style="font-size:10px; color:#34d399; margin-top:3px;">🔒 Prediksi Putaran Berikutnya Terkunci (${savedSnap.savedAt || "Aktif"}) • Acuan: <b>${savedSnap.basedOnLast || p.last4}</b> • Menunggu result baru</div>`
       : `<div style="font-size:10px; color:#94a3b8; margin-top:3px;">ℹ️ Siap dikunci untuk putaran / hari berikutnya</div>`;
 
     document.getElementById("alien-market-banner").innerHTML = `
       <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:8px;">
         <div>
-          <div style="font-size:17px; font-weight:900; color:#f8fafc;">${p.nama} ${statusBadge}</div>
+          <div style="font-size:17px; font-weight:900; color:#f8fafc;">${formatMarketLabel(p.nama)} ${statusBadge}</div>
           <div style="font-size:11px; color:#94a3b8; margin-top:3px;">
-            Jadwal: <b style="color:#e2e8f0;">${p.info.jadwal}</b> • Tutup: <b style="color:#fbbf24;">${formatTutupSec(p.info.jam_tutup)}</b> • Result: <b style="color:#38bdf8;">${p.info.jam_result} WIB</b> • Paito: <b style="color:#34d399;">${p.riw.length}x</b>
+            Jadwal: <b style="color:#e2e8f0;">${p.info.jadwal}</b> • Tutup: <b style="color:#fbbf24;">${formatTutupSec(p.info.jam_tutup)}</b> • Result: <b style="color:#38bdf8;">${p.info.jam_result} WIB</b> • <span onclick="toggleMarketHistoryModal()" style="cursor:pointer; text-decoration:underline dotted; color:#34d399; font-weight:800;">Paito: ${p.riw.length}x ▾</span>
           </div>
-          <div style="font-size:11px; color:#cbd5e1; margin-top:4px;">
-            Urutan (${p.riw.length}x): <span style="font-family:monospace; color:#fbbf24; font-weight:800;">${p.hasData ? p.riw.slice(0, 10).join(" → ") : "Kosong"}</span>
+          <div onclick="toggleMarketHistoryModal()" title="Ketuk untuk melihat semua riwayat result" style="font-size:11px; color:#cbd5e1; margin-top:4px; cursor:pointer; background:rgba(30,41,59,0.7); padding:4px 7px; border-radius:7px; border:1px dashed #475569; display:inline-block;">
+            Riwayat (${p.riw.length}x): <span style="font-family:monospace; color:#fbbf24; font-weight:800;">${p.hasData ? p.riw.slice(0, 10).join(" → ") : "Kosong"}</span> <span style="color:#38bdf8; font-weight:800; font-size:10px;">[Lihat Semua ▾]</span>
           </div>
           ${officialBadge}
           ${lockNote}
+          ${(() => {
+            const lr = p.learningInfo || getMarketLearning(p.nama);
+            const isRec = lr.mode === "RECOVERY";
+            const badgeBg = isRec ? "#7f1d1d" : "#1e1b4b";
+            const badgeBd = isRec ? "#f87171" : "#818cf8";
+            const badgeTx = isRec ? "#fecaca" : "#c7d2fe";
+            const streakTxt = lr.lossStreak > 0 ? `${lr.lossStreak}x MISS` : (lr.hitStreak > 0 ? `${lr.hitStreak}x HIT` : "Siaga");
+            return `<div style="margin-top:4px; padding:4px 7px; border-radius:6px; background:${badgeBg}; border:1px solid ${badgeBd}; font-size:10px; color:${badgeTx};">🧠 <b>Auto-Skill: ${lr.mode}</b> • Upgrade <b>${lr.upgrades || 0}x</b> • ${streakTxt}${lr.lastReason ? `<div style="color:#94a3b8; margin-top:1px;">${lr.lastReason}</div>` : ""}</div>`;
+          })()}
         </div>
         <div style="display:flex; flex-direction:column; align-items:flex-end; gap:5px;">
           <div style="display:flex; gap:4px;">
@@ -1667,13 +2086,16 @@
           </div>
           <div style="display:flex; gap:4px; flex-wrap:wrap; justify-content:flex-end;">
             <button id="btn-save-pred" onclick="saveCurrentPredictionSnapshot()" style="padding:6px 9px; border-radius:7px; border:none; background:#0284c7; color:#fff; font-weight:800; font-size:11px; cursor:pointer;">🔒 Kunci</button>
-            <button onclick="evaluateActiveMarketNow()" style="padding:6px 9px; border-radius:7px; border:1px solid #fbbf24; background:#78350f; color:#fde047; font-weight:800; font-size:11px; cursor:pointer;">⚡ Evaluasi (${official ? official.result : p.last4})</button>
+            <button onclick="evaluateActiveMarketNow()" style="padding:6px 9px; border-radius:7px; border:1px solid ${alreadyEvaluatedCurrent ? "#10b981" : "#fbbf24"}; background:${alreadyEvaluatedCurrent ? "#064e3b" : "#78350f"}; color:${alreadyEvaluatedCurrent ? "#6ee7b7" : "#fde047"}; font-weight:800; font-size:11px; cursor:pointer;">${alreadyEvaluatedCurrent ? `✓ Sudah Dievaluasi (${official.result})` : `⚡ Evaluasi (${official ? official.result : p.last4})`}</button>
           </div>
         </div>
       </div>
     `;
 
     // RENDER KARTU POLTAR 8 DIGIT (AS 8D, KOP 8D, KEP 8D, EKOR 8D -> 4D / 3D / 2D)
+    const mhPanel = document.getElementById("bh-market-history-panel");
+    if (mhPanel && mhPanel.style.display !== "none") renderMarketHistoryModal();
+    if (typeof renderQuickClosingBar === "function") renderQuickClosingBar();
     const p8 = p.poltar8D;
     const poltarFormatStar = `${p8[0].join("")}*${p8[1].join("")}*${p8[2].join("")}*${p8[3].join("")}`;
     const top2dStr = p.poltar8_2dTop.map(x => x.line).join("*");
@@ -2011,6 +2433,75 @@
     return Array.from(new Set(defaults));
   }
 
+  const CLOUD_URL_KEY = "bh_alien_cloud_url_v10";
+  let lastCloudSyncAt = 0;
+
+  function getCloudUrl() {
+    try { return (localStorage.getItem(CLOUD_URL_KEY) || "").trim(); } catch (e) { return ""; }
+  }
+
+  function initCloudUrlUI() {
+    const inp = document.getElementById("bh-cloud-url");
+    if (inp) inp.value = getCloudUrl();
+  }
+
+  window.saveCloudUrlAndSync = function() {
+    const inp = document.getElementById("bh-cloud-url");
+    const val = (inp ? inp.value : "").trim();
+    if (!/^https?:\/\//i.test(val)) {
+      return alert("Masukkan URL Web App Google Apps Script yang valid (diawali https://...).");
+    }
+    try { localStorage.setItem(CLOUD_URL_KEY, val); } catch (e) {}
+    syncFromCloudCollector(true);
+  };
+
+  window.clearCloudUrl = function() {
+    try { localStorage.removeItem(CLOUD_URL_KEY); } catch (e) {}
+    const inp = document.getElementById("bh-cloud-url");
+    if (inp) inp.value = "";
+    const st = document.getElementById("bh-cloud-status");
+    if (st) st.textContent = "Cloud 24J: Dinonaktifkan.";
+  };
+
+  async function syncFromCloudCollector(isManual = false) {
+    const cUrl = getCloudUrl();
+    const stEl = document.getElementById("bh-cloud-status");
+    if (!cUrl) return false;
+    const now = Date.now();
+    if (!isManual && now - lastCloudSyncAt < 45000) return false;
+    lastCloudSyncAt = now;
+    if (stEl) stEl.textContent = "☁️ Menyinkronkan data dari Cloud 24J...";
+    try {
+      const fetchUrl = cUrl + (cUrl.includes("?") ? "&" : "?") + "limit=350&_t=" + now;
+      const resp = await fetch(fetchUrl, { cache: "no-store" });
+      if (!resp.ok) throw new Error("HTTP " + resp.status);
+      const data = await resp.json();
+      if (!data || !data.ok || !Array.isArray(data.entries)) throw new Error("Format JSON tidak valid");
+      const existingKeys = new Set(db.rekap_harian.map(x => `${x.pasaran}|${x.tanggal}|${x.result}`));
+      const missed = data.entries.filter(ent => {
+        const pas = String(ent.pasaran || "").trim().toUpperCase();
+        const res = String(ent.result || "").trim();
+        return pas && /^\d{4}$/.test(res) && !existingKeys.has(`${pas}|${ent.tanggal}|${res}`);
+      });
+      if (missed.length > 0) {
+        const histUpdates = {};
+        missed.forEach(ent => {
+          const pas = String(ent.pasaran || "").trim().toUpperCase();
+          if (!histUpdates[pas]) histUpdates[pas] = { riwayat: [], paito_hist: [] };
+          histUpdates[pas].riwayat.unshift(ent.result);
+          histUpdates[pas].paito_hist.unshift({ tgl: "", periode: "", res: ent.result, ts: Date.now(), order_idx: -1 });
+        });
+        const { pkl } = getTglHariPkl();
+        handleIncomingEntries(missed, "Cloud-24J", pkl, data.entries.length, 0, "", true, histUpdates);
+      }
+      if (stEl) stEl.textContent = `☁️ Cloud 24J Aktif • Terbaca ${data.entries.length} • Susul baru: ${missed.length} (${data.updated_wib || ""})`;
+      return true;
+    } catch (e) {
+      if (stEl) stEl.textContent = "⚠️ Gagal baca Cloud 24J. Pastikan akses Web App disetel ke 'Siapa saja' (Anyone).";
+      return false;
+    }
+  }
+
   function saveActiveSourceUrls(list) {
     try { localStorage.setItem(SOURCES_KEY, JSON.stringify(list)); } catch (e) {}
     renderSourcesList();
@@ -2061,44 +2552,78 @@
     triggerManualSyncNow(true);
   };
 
+  async function probeSingleRelay(r, targetUrl) {
+    const ctrl = new AbortController();
+    const tid = setTimeout(() => ctrl.abort(), 3800);
+    try {
+      const resp = await fetch(r.url, { signal: ctrl.signal, cache: "no-store" });
+      clearTimeout(tid);
+      if (!resp.ok) throw new Error("HTTP " + resp.status);
+      let txt = "";
+      if (r.mode === "json_contents") {
+        const jObj = await resp.json();
+        txt = (jObj && jObj.contents) ? String(jObj.contents) : "";
+      } else txt = await resp.text();
+      if (txt && isMaintenanceTextJS(txt)) return { isMaint: true };
+      if (txt && txt.length > 60 && !txt.includes("Just a moment")) {
+        const parsed = parseRawHtmlToEntries(txt, r.name, !LIVE_CFG.strictScheduleGate);
+        if (parsed.scanned > 0) {
+          return { ok: true, isMaint: false, source: r.name, targetUrl, ...parsed };
+        }
+      }
+      throw new Error("Empty/blocked");
+    } catch (e) {
+      clearTimeout(tid);
+      throw e;
+    }
+  }
+
   async function fetchViaBrowserRelays(targetUrl) {
     if (!targetUrl) return { ok: false, isMaint: false };
     const bustUrl = targetUrl + (targetUrl.includes("?") ? "&" : "?") + "_t=" + Date.now();
     const enc = encodeURIComponent(bustUrl);
+    // Prioritaskan jalur langsung & proxy real-time (tanpa cache CDN) sebelum Jina-Headless
     let relays = [
-      { name: "Jina-Headless", url: `https://r.jina.ai/${bustUrl}`, mode: "text" },
+      { name: "Direct-Browser", url: bustUrl, mode: "text" },
+      { name: "CorsProxy-IO", url: `https://corsproxy.io/?${enc}`, mode: "text" },
+      { name: "CodeTabs", url: `https://api.codetabs.com/v1/proxy?quest=${enc}`, mode: "text" },
       { name: "AllOrigins-Raw", url: `https://api.allorigins.win/raw?url=${enc}`, mode: "text" },
       { name: "AllOrigins-JSON", url: `https://api.allorigins.win/get?url=${enc}`, mode: "json_contents" },
-      { name: "CodeTabs", url: `https://api.codetabs.com/v1/proxy?quest=${enc}`, mode: "text" },
-      { name: "CorsProxy-IO", url: `https://corsproxy.io/?${enc}`, mode: "text" },
       { name: "ThingProxy", url: `https://thingproxy.freeboard.io/fetch/${bustUrl}`, mode: "text" },
-      { name: "Direct-Browser", url: bustUrl, mode: "text" }
+      { name: "Jina-Headless", url: `https://r.jina.ai/${bustUrl}`, mode: "text" }
     ];
-    if (lastWorkingRelayName) {
+    if (lastWorkingRelayName && lastWorkingRelayName !== "Jina-Headless") {
       relays.sort((a, b) => (a.name === lastWorkingRelayName ? -1 : b.name === lastWorkingRelayName ? 1 : 0));
     }
     let sawMaint = false;
-    for (const r of relays) {
+    // Balapan paralel per gelombang (4 relay sekaligus) agar yang tercepat & paling segar langsung menang
+    for (let i = 0; i < relays.length; i += 4) {
+      const batch = relays.slice(i, i + 4);
       try {
-        const ctrl = new AbortController();
-        const tid = setTimeout(() => ctrl.abort(), 6500);
-        const resp = await fetch(r.url, { signal: ctrl.signal, cache: "no-store" });
-        clearTimeout(tid);
-        if (!resp.ok) continue;
-        let txt = "";
-        if (r.mode === "json_contents") {
-          const jObj = await resp.json();
-          txt = (jObj && jObj.contents) ? String(jObj.contents) : "";
-        } else txt = await resp.text();
-        if (txt && isMaintenanceTextJS(txt)) { sawMaint = true; continue; }
-        if (txt && txt.length > 60 && !txt.includes("Just a moment")) {
-          const parsed = parseRawHtmlToEntries(txt, r.name, !LIVE_CFG.strictScheduleGate);
-          if (parsed.scanned > 0) {
-            lastWorkingRelayName = r.name;
-            const rsEl = document.getElementById("bh-relay-status");
-            if (rsEl) rsEl.textContent = `Relay aktif terakhir: ${r.name} • Sumber: ${targetUrl}`;
-            return { ok: true, isMaint: false, source: r.name, ...parsed };
-          }
+        const winner = await new Promise((resolve, reject) => {
+          let pending = batch.length;
+          let resolved = false;
+          batch.forEach(r => {
+            probeSingleRelay(r, targetUrl).then(res => {
+              if (res && res.isMaint) sawMaint = true;
+              if (!resolved && res && res.ok) {
+                resolved = true;
+                resolve(res);
+              } else {
+                pending--;
+                if (pending === 0 && !resolved) reject(new Error("Batch miss"));
+              }
+            }).catch(() => {
+              pending--;
+              if (pending === 0 && !resolved) reject(new Error("Batch err"));
+            });
+          });
+        });
+        if (winner && winner.ok) {
+          lastWorkingRelayName = winner.source;
+          const rsEl = document.getElementById("bh-relay-status");
+          if (rsEl) rsEl.textContent = `Relay tercepat: ${winner.source} • Sumber: ${targetUrl}`;
+          return winner;
         }
       } catch (e) {}
     }
@@ -2197,6 +2722,7 @@
       if (document.getElementById("view-rekap").style.display !== "none") renderRekapTable();
       if (document.getElementById("view-jadwal").style.display !== "none") renderJadwalList();
       if (document.getElementById("view-log").style.display !== "none") renderLogTab();
+      if (document.getElementById("bh-buah-list-panel") && document.getElementById("bh-buah-list-panel").style.display !== "none") renderBuahResultList();
     }
 
     if (showDiagnosticsNext) {
@@ -2237,7 +2763,14 @@
       }
 
       if (!hitMaintenance) {
-        for (const u of getActiveSourceUrls()) {
+        if (typeof window.__bhLiveCycleCount !== "number") window.__bhLiveCycleCount = 0;
+        window.__bhLiveCycleCount++;
+        const urls = getActiveSourceUrls();
+        // Setiap 3 siklus, geser urutan pengecekan agar URL cadangan (wap.html / lastnumber) juga ikut terpantau jika lebih cepat update
+        const orderedUrls = (urls.length > 1 && window.__bhLiveCycleCount % 3 === 0)
+          ? [urls[1], urls[0], ...urls.slice(2)]
+          : urls;
+        for (const u of orderedUrls) {
           const relayRes = await fetchViaBrowserRelays(u);
           if (relayRes.ok) {
             handleIncomingEntries(relayRes.entries, relayRes.source, pkl, relayRes.scanned, relayRes.blocked, relayRes.snippet, true, relayRes.historyUpdates);
@@ -2256,7 +2789,7 @@
         }
       } else {
         setMaintenanceBanner(false);
-        const errReason = (payload && payload.error) ? payload.error : "ROMA NIGHT 4160";
+        const errReason = (payload && payload.error) ? payload.error : "Menunggu Relay";
         setLiveBadge(`🟢 ${errReason} (${pkl})`, "ok");
         if (showDiagnosticsNext) {
           showDiagnosticsNext = false;
@@ -2461,6 +2994,7 @@
   };
 
   window.triggerManualSyncNow = function(forceDiag = false, openPanel = false) {
+    syncFromCloudCollector(true);
     if (openPanel) { showDiagnosticsNext = true; showDiagMessage("Menguji status server & koneksi live..."); }
     setLiveBadge("🔄 Menarik data...", "ok");
     runOneLiveCycle();
@@ -2473,6 +3007,72 @@
     const isHidden = el.style.display === "none";
     el.style.display = isHidden ? "block" : "none";
     if (btn) btn.textContent = isHidden ? "▲ Tutup" : "⚙️ Nada";
+  };
+
+  window.renderBuahResultList = function() {
+    const box = document.getElementById("bh-buah-list-items");
+    if (!box) return;
+    const q = (document.getElementById("bh-buah-search")?.value || "").trim().toUpperCase();
+    const keys = Object.keys(db.markets);
+    const rows = keys.map((nama, idx) => {
+      const info = db.markets[nama] || {};
+      const no = idx + 1;
+      const res = info.last_result || "-";
+      const lineTxt = `[ ${no} ] ${nama} (${info.jadwal || "TIAP HARI"}) | ${info.jam_result || "-"} | ${formatTutupSec(info.jam_tutup)} | ${res}`;
+      return { no, nama, info, res, lineTxt };
+    }).filter(r => !q || r.lineTxt.toUpperCase().includes(q));
+    box.innerHTML = rows.length ? rows.map(r => `
+      <div onclick="selectAlienMarket('${r.nama}'); toggleBuahListBox(false);" style="display:flex; justify-content:space-between; align-items:center; gap:6px; background:#0f172a; padding:6px 8px; border-radius:7px; border:1px solid #334155; cursor:pointer;">
+        <div style="color:#e2e8f0; word-break:break-word; line-height:1.35;">
+          <span style="color:#38bdf8; font-weight:900;">[ ${r.no} ]</span> <b>${r.nama}</b> <span style="color:#94a3b8; font-size:10px;">(${r.info.jadwal || "TIAP HARI"}) • ${r.info.jam_result || "-"} / ${formatTutupSec(r.info.jam_tutup)}</span>
+        </div>
+        <span style="color:${r.res !== "-" ? "#fbbf24" : "#64748b"}; font-weight:900; font-size:13px; flex-shrink:0;">${r.res}</span>
+      </div>
+    `).join("") : `<div style="text-align:center; padding:12px; color:#94a3b8;">Tidak ada pasaran cocok.</div>`;
+  };
+
+  let buahPanelHideTid = null;
+  window.toggleBuahListBox = function(forceState) {
+    const el = document.getElementById("bh-buah-list-panel");
+    if (!el) return;
+    const isCurrentlyOpen = el.style.display !== "none" && el.classList.contains("bh-buah-open");
+    const willOpen = typeof forceState === "boolean" ? forceState : !isCurrentlyOpen;
+    if (buahPanelHideTid) { clearTimeout(buahPanelHideTid); buahPanelHideTid = null; }
+    if (willOpen) {
+      if (typeof toggleNotifHistoryPanel === "function") toggleNotifHistoryPanel(false);
+      const anchor = document.getElementById("bh-toast-anchor");
+      const btn = document.getElementById("btn-buah-list");
+      let relTop = 0;
+      let hPx = Math.round(window.innerHeight * 0.6);
+      if (anchor && btn) {
+        const aRect = anchor.getBoundingClientRect();
+        const bRect = btn.getBoundingClientRect();
+        const startY = Math.max(8, Math.round(bRect.bottom + 4));
+        relTop = Math.round(startY - aRect.top);
+        hPx = Math.max(220, Math.round(window.innerHeight - startY - 12));
+      }
+      el.style.top = relTop + "px";
+      el.style.height = hPx + "px";
+      renderBuahResultList();
+      el.style.display = "flex";
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => { el.classList.add("bh-buah-open"); });
+      });
+    } else {
+      el.classList.remove("bh-buah-open");
+      buahPanelHideTid = setTimeout(() => {
+        if (!el.classList.contains("bh-buah-open")) el.style.display = "none";
+      }, 220);
+    }
+  };
+
+  window.copyBuahListText = function() {
+    const keys = Object.keys(db.markets);
+    const lines = keys.map((nama, idx) => {
+      const info = db.markets[nama] || {};
+      return `[ ${idx + 1} ]${nama} (${info.jadwal || "TIAP HARI"}) | ${info.jam_result || "-"} | ${formatTutupSec(info.jam_tutup)} | ${info.last_result || "-"}`;
+    });
+    copyTextQuick("btn-copy-buah-list", lines.join("\n"), "✓ List Tersalin!");
   };
 
   window.togglePasteBox = function() {
@@ -2508,7 +3108,7 @@
 
   window.addManualRekapEntry = function() {
     if (!audioUnlocked) unlockAudioAndWakeLock(false);
-    const nama = (document.getElementById("man-pasaran").value || "").trim().toUpperCase();
+    const nama = stripMarketPrefix(document.getElementById("man-pasaran").value || "");
     const res = (document.getElementById("man-result").value || "").trim();
     if (!nama || !/^\d{4}$/.test(res)) return alert("Masukkan nama pasaran dan 4 digit result.");
     const { iso, tgl, hari, pkl } = getTglHariPkl();
@@ -2626,7 +3226,7 @@
     document.getElementById("jadwal-header").textContent = `Menampilkan ${filtered.length} dari 183 pasaran`;
     document.getElementById("jadwal-list").innerHTML = filtered.length ? filtered.map(x => {
       const badge = renderCountdownBadgeHtml(x);
-      return `<div onclick="selectAlienMarket('${x.nama}')" style="background:#1e293b; border:1px solid #334155; border-radius:10px; padding:9px 11px; display:flex; justify-content:space-between; align-items:center; gap:8px; cursor:pointer;"><div><div style="font-weight:800; font-size:13px; color:#f8fafc;">${x.nama} ${badge}</div><div style="font-size:11px; color:#94a3b8; margin-top:2px;">Tutup: <b>${formatTutupSec(x.info.jam_tutup)}</b> • Result: <b>${x.info.jam_result} WIB</b></div></div><div style="text-align:right;"><div style="font-size:10px; color:#38bdf8; font-weight:800;">ALIEN 8D &rarr;</div><div style="font-family:monospace; font-size:15px; font-weight:900; color:${x.info.last_result ? "#fbbf24" : "#64748b"};">${x.info.last_result || "----"}</div></div></div>`;
+      return `<div onclick="selectAlienMarket('${x.nama}')" style="background:#1e293b; border:1px solid #334155; border-radius:10px; padding:9px 11px; display:flex; justify-content:space-between; align-items:center; gap:8px; cursor:pointer;"><div><div style="font-weight:800; font-size:13px; color:#f8fafc;">${formatMarketLabel(x.nama)} ${badge}</div><div style="font-size:11px; color:#94a3b8; margin-top:2px;">Tutup: <b>${formatTutupSec(x.info.jam_tutup)}</b> • Result: <b>${x.info.jam_result} WIB</b></div></div><div style="text-align:right;"><div style="font-size:10px; color:#38bdf8; font-weight:800;">ALIEN 8D &rarr;</div><div style="font-family:monospace; font-size:15px; font-weight:900; color:${x.info.last_result ? "#fbbf24" : "#64748b"};">${x.info.last_result || "----"}</div></div></div>`;
     }).join("") : `<div style="text-align:center; padding:18px; color:#94a3b8;">Tidak ada pasaran cocok.</div>`;
   };
 
@@ -2637,7 +3237,7 @@
     if (dMode === "TODAY") rows = rows.filter(r => r.tanggal === tgl);
     if (q) rows = rows.filter(r => (r.pasaran || "").toUpperCase().includes(q) || (r.tanggal || "").includes(q) || (r.hari || "").toUpperCase().includes(q));
     document.getElementById("rekap-summary-bar").textContent = `Tercatat ${rows.length} keluaran (${dMode === "TODAY" ? "Hari Ini: " + tgl : "Semua Riwayat"})`;
-    document.getElementById("rekap-tbody").innerHTML = rows.length ? rows.map(r => `<tr onclick="selectAlienMarket('${r.pasaran}')" style="border-bottom:1px solid #334155; cursor:pointer;"><td style="padding:8px;"><div style="font-weight:700; color:#e2e8f0;">${r.tanggal}</div><div style="font-size:10px; color:#38bdf8;">${r.hari}</div></td><td style="padding:8px; font-family:monospace; color:#cbd5e1;">${r.pukul}</td><td style="padding:8px; font-weight:800; color:#f8fafc;">${r.pasaran}</td><td style="padding:8px; text-align:right; font-family:monospace; font-size:15px; font-weight:900; color:#fbbf24;">${r.result}</td></tr>`).join("") : `<tr><td colspan="4" style="padding:18px; text-align:center; color:#94a3b8;">Belum ada data pada filter ini.</td></tr>`;
+    document.getElementById("rekap-tbody").innerHTML = rows.length ? rows.map(r => `<tr onclick="selectAlienMarket('${r.pasaran}')" style="border-bottom:1px solid #334155; cursor:pointer;"><td style="padding:8px;"><div style="font-weight:700; color:#e2e8f0;">${r.tanggal}</div><div style="font-size:10px; color:#38bdf8;">${r.hari}</div></td><td style="padding:8px; font-family:monospace; color:#cbd5e1;">${r.pukul}</td><td style="padding:8px; font-weight:800; color:#f8fafc;">${formatMarketLabel(r.pasaran)}</td><td style="padding:8px; text-align:right; font-family:monospace; font-size:15px; font-weight:900; color:#fbbf24;">${r.result}</td></tr>`).join("") : `<tr><td colspan="4" style="padding:18px; text-align:center; color:#94a3b8;">Belum ada data pada filter ini.</td></tr>`;
     updateCounters();
   };
 
@@ -2664,7 +3264,7 @@
     const total = db.eval_logs.length;
     const p8_4dHits = db.eval_logs.filter(x => x.poltar8_4dHit).length;
     const p8_3dHits = db.eval_logs.filter(x => x.poltar8_3dHit).length;
-    const p8_2dHits = db.eval_logs.filter(x => x.poltar8_2dHit || x.poltarHit).length;
+    const p8_2dHits = db.eval_logs.filter(x => Boolean(x.poltar8_2dHit)).length;
     const cbHits = db.eval_logs.filter(x => x.cbHit).length;
     const mkHits = db.eval_logs.filter(x => x.mkHit).length;
     const nagaHits = db.eval_logs.filter(x => x.nagaHit).length;
@@ -2689,7 +3289,7 @@
       return `
       <div style="background:#1e293b; border-left:4px solid ${ev.poltar8_2dHit ? "#10b981" : "#f43f5e"}; padding:9px 11px; border-radius:9px; font-size:11px;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:4px; margin-bottom:5px;">
-          <b style="color:#f8fafc; font-size:12px;">${ev.pasaran} • Result: <span style="color:#fbbf24; font-family:monospace; font-size:14px;">${ev.hasil}</span> (${topBadge})</b>
+          <b style="color:#f8fafc; font-size:12px;">${formatMarketLabel(ev.pasaran)} • ${ev.basedOnLast ? `<span style="color:#94a3b8; font-weight:700;">Acuan ${ev.basedOnLast} → </span>` : ""}Result: <span style="color:#fbbf24; font-family:monospace; font-size:14px;">${ev.hasil}</span> (${topBadge})</b>
           <span style="color:#94a3b8; font-size:10px;">${ev.tanggal} ${ev.pukul} WIB</span>
         </div>
         ${ev.poltar8Str ? `<div style="font-size:10px; color:#cbd5e1; margin-bottom:4px; font-family:monospace;">Poltar 8D: <b>${ev.poltar8Str}</b></div>` : ""}
@@ -2711,9 +3311,50 @@
       </div>`;
     }).join("") : `<div style="text-align:center; padding:14px; color:#94a3b8;">Belum ada catatan evaluasi.</div>`;
 
-    document.getElementById("alarm-log-list").innerHTML = alarmLogs.length ? alarmLogs.map(a => `<div style="background:#1e293b; border-left:4px solid #38bdf8; padding:8px 10px; border-radius:8px; font-size:11px;"><div style="display:flex; justify-content:space-between;"><b style="color:#f8fafc;">${a.title}</b><span style="color:#94a3b8;">${a.tanggal} ${a.pukul} WIB</span></div><div style="color:#cbd5e1; margin-top:2px;">${a.message}</div></div>`).join("") : `<div style="text-align:center; padding:14px; color:#94a3b8;">Belum ada riwayat alarm.</div>`;
     updateCounters();
   };
+
+  function updateQuickClosingBar(w) {
+    const bar = document.getElementById("bh-quick-closing-bar");
+    if (bar) {
+      const openList = [];
+      for (const [nama, info] of Object.entries(db.markets)) {
+        const cd = computeMarketCountdown(nama, info, w);
+        if (cd && cd.isOpen) openList.push(cd);
+      }
+      openList.sort((a, b) => a.diffCloseSec - b.diffCloseSec);
+      const top4 = openList.slice(0, 4);
+      bar.innerHTML = top4.length ? top4.map((x, idx) => {
+        const isSel = x.nama === activeAlienMarket;
+        const border = isSel ? "#38bdf8" : (idx === 0 ? "#f59e0b" : "#334155");
+        const bg = isSel ? "#0c4a6e" : (idx === 0 ? "rgba(120,53,15,0.55)" : "#0f172a");
+        const col = isSel ? "#e0f2fe" : (idx === 0 ? "#fde047" : "#cbd5e1");
+        return `<button onclick="selectAlienMarket('${x.nama}')" style="padding:4px 8px; border-radius:7px; border:1px solid ${border}; background:${bg}; color:${col}; font-size:10px; font-weight:800; font-family:monospace; cursor:pointer;">⏰ ${formatMarketLabel(x.nama)} (${formatSecHMS(x.diffCloseSec)})</button>`;
+      }).join("") : `<span style="font-size:10px; color:#94a3b8;">Memuat jadwal tutup terdekat...</span>`;
+    }
+    const perfEl = document.getElementById("bh-quick-perf-bar");
+    if (perfEl) {
+      const curMkt = (activeAlienMarket || "").trim().toUpperCase();
+      const mLogs = db.eval_logs.filter(x => x.pasaran === curMkt);
+      const totAll = db.eval_logs.length;
+      const fmtPct = (hits, tot) => tot > 0 ? ((hits / tot) * 100).toFixed(1) : "0.0";
+      if (mLogs.length > 0) {
+        const mh4 = mLogs.filter(x => Boolean(x.poltar8_4dHit)).length;
+        const mh3 = mLogs.filter(x => Boolean(x.poltar8_3dHit)).length;
+        const mh2 = mLogs.filter(x => Boolean(x.poltar8_2dHit)).length;
+        const lastMkt = mLogs[0];
+        perfEl.innerHTML = `<span>📊 ${formatMarketLabel(curMkt)}: <b style="color:#fbbf24;">4D ${fmtPct(mh4, mLogs.length)}%</b> • <b style="color:#38bdf8;">3D ${fmtPct(mh3, mLogs.length)}%</b> • <b style="color:#34d399;">2D ${fmtPct(mh2, mLogs.length)}%</b> (${mLogs.length}x)</span><span>Terbaru: <b style="color:#e2e8f0;">${lastMkt.hasil}</b></span>`;
+      } else if (totAll > 0) {
+        const gh4 = db.eval_logs.filter(x => Boolean(x.poltar8_4dHit)).length;
+        const gh3 = db.eval_logs.filter(x => Boolean(x.poltar8_3dHit)).length;
+        const gh2 = db.eval_logs.filter(x => Boolean(x.poltar8_2dHit)).length;
+        const lastEv = db.eval_logs[0];
+        perfEl.innerHTML = `<span>📊 ${formatMarketLabel(curMkt)}: <b style="color:#94a3b8;">Belum dievaluasi</b> • Global (${totAll}x): <b style="color:#fbbf24;">4D ${fmtPct(gh4, totAll)}%</b> • <b style="color:#38bdf8;">3D ${fmtPct(gh3, totAll)}%</b> • <b style="color:#34d399;">2D ${fmtPct(gh2, totAll)}%</b></span><span>Terbaru: <b style="color:#e2e8f0;">${formatMarketLabel(lastEv.pasaran)} ${lastEv.hasil}</b></span>`;
+      } else {
+        perfEl.innerHTML = `<span>📊 ${formatMarketLabel(curMkt)}: Menunggu evaluasi result pertama</span>`;
+      }
+    }
+  }
 
   let lastClockSec = -1;
   function updateClockLoop() {
@@ -2766,6 +3407,7 @@
       });
     }
 
+    updateQuickClosingBar(w);
     if (w.getSeconds() === 0 || w.getSeconds() === 30) checkScheduleAlarms();
   }
 
@@ -2846,6 +3488,9 @@
   updateClockLoop();
   setInterval(updateClockLoop, 250);
   updateCounters();
+  initCloudUrlUI();
+  setTimeout(() => syncFromCloudCollector(true), 600);
+  setInterval(() => syncFromCloudCollector(false), 60000);
   if (pollIntervalMs > 0) setTimeout(runOneLiveCycle, 300);
 })();
 </script>
